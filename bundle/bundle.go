@@ -531,8 +531,8 @@ func (p Provider) validate() error {
 		}
 	}
 	if err := texts(p.Texts, "providers.texts", func(t ProviderText) bool {
-		return textOK(t.Name, 80, false) && textOK(t.Description, 500, true) &&
-			textOK(t.PromoTitle, 120, false) && textOK(t.PromoText, 500, true)
+		return shownOK(t.Name, 80, false) && textOK(t.Description, 500, true) &&
+			shownOK(t.PromoTitle, 120, false) && shownOK(t.PromoText, 500, true)
 	}); err != nil {
 		return err
 	}
@@ -591,7 +591,7 @@ func (pl Plan) validate() error {
 	if pl.Texts == nil {
 		return nil
 	}
-	return texts(pl.Texts, "providers.plans.texts", func(t PlanText) bool { return t.Name != "" && textOK(t.Name, 80, false) })
+	return texts(pl.Texts, "providers.plans.texts", func(t PlanText) bool { return t.Name != "" && shownOK(t.Name, 80, false) })
 }
 
 func (s Support) validate() error {

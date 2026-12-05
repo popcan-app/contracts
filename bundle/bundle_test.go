@@ -694,6 +694,22 @@ func TestBundleValidate(t *testing.T) {
 			setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "" })
 			setProviderText(b, "pt-BR", func(t *ProviderText) { t.PromoText = "Use o código." })
 		}, "providers.texts.en.promoText"},
+		{"provider name with line separator", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "a\u2028b" }) }, "providers.texts"},
+		{"promo title with paragraph separator", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoTitle = "a\u2029b" }) }, "providers.texts"},
+		{"promo text with line separator", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "a\u2028b" }) }, "providers.texts"},
+		{"provider name blank", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = " " }) }, "providers.texts"},
+		{"provider name zero width", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "\u200b" }) }, "providers.texts"},
+		{"provider name byte order mark", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "\ufeff\u00a0" }) }, "providers.texts"},
+		{"provider name untrimmed", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = " Example Cloud" }) }, "providers.texts"},
+		{"provider name trailing zero width", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "Example\u200b" }) }, "providers.texts"},
+		{"provider name inner space", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "Example  Cloud" }) }, ""},
+		{"promo title blank", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoTitle = "\u3000" }) }, "providers.texts"},
+		{"promo text blank lines", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "\n\n" }) }, "providers.texts"},
+		{"promo text untrimmed", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "Use the code.\n" }) }, "providers.texts"},
+		{"plan name blank", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: " "} }, "providers.plans.texts"},
+		{"plan name zero width", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: "\u200b\u200b"} }, "providers.plans.texts"},
+		{"plan name variation selector only", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: "\ufe0f"} }, "providers.plans.texts"},
+		{"plan name untrimmed", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: "ARM 2 "} }, "providers.plans.texts"},
 		{"plan without texts", func(b *Bundle) { b.Providers[0].Plans[0].Texts = nil }, ""},
 		{"plan empty texts", func(b *Bundle) { b.Providers[0].Plans[0].Texts = map[string]PlanText{} }, "providers.plans.texts"},
 		{"plan texts without english", func(b *Bundle) { b.Providers[0].Plans[0].Texts = map[string]PlanText{"de": {Name: "ARM 2"}} }, "providers.plans.texts.en"},
@@ -951,6 +967,8 @@ func FuzzOpenPayload(f *testing.F) {
 	f.Add(bytes.Replace(b, []byte(`"tag":"release"`), []byte(`"tag":"security"`), 1), false)
 	f.Add(bytes.Replace(b, []byte(`"name":"Example Cloud"`), []byte(`"name":"\u202eduolC"`), 1), false)
 	f.Add(bytes.Replace(b, []byte(`"sort":1,"texts":{`), []byte(`"sort":1,"texts":{"de":{"name":""},`), 1), false)
+	f.Add(bytes.Replace(b, []byte(`"name":"Example Cloud"`), []byte(`"name":"\u200b"`), 1), false)
+	f.Add(bytes.Replace(b, []byte(`"name":"Example Cloud"`), []byte(`"name":"Example\u2028Cloud"`), 1), false)
 	f.Fuzz(func(t *testing.T, payload []byte, state bool) {
 		kind := KindBundle
 		if state {

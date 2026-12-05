@@ -67,11 +67,22 @@ func textOK(s string, maxRunes int, multiline bool) bool {
 		if r == '\n' && multiline {
 			continue
 		}
-		if unicode.IsControl(r) || bidiControl(r) {
+		if unicode.IsControl(r) || bidiControl(r) || r == 0x2028 || r == 0x2029 {
 			return false
 		}
 	}
 	return true
+}
+
+func shownOK(s string, maxRunes int, multiline bool) bool {
+	if s == "" {
+		return true
+	}
+	return textOK(s, maxRunes, multiline) && strings.TrimFunc(s, blank) == s && strings.IndexFunc(s, func(r rune) bool { return !blank(r) }) >= 0
+}
+
+func blank(r rune) bool {
+	return unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) || (r >= 0xfe00 && r <= 0xfe0f)
 }
 
 func bidiControl(r rune) bool {

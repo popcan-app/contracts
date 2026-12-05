@@ -203,3 +203,19 @@ category filter (popcan docs/QUESTIONS.md 13).
 - **All optional, one encoding.** Every new field is omitted when empty, so bundles sealed before them open unchanged
   and their payloads stay byte-identical. `OpenBundle` now also refuses a payload that does not re-encode to the same
   bytes (field `encoding`), which generalises decision 10's rule for `relays` to every optional field.
+
+## 15. Shown names are visible and trimmed; the new fields are a one-way break for older readers (2026-12-05)
+
+Review of decision 14 found that a name could be blank to the eye (`" "`, `"\u200b"`, `"\ufeff"`) or carry U+2028 /
+U+2029 in a one-line field, which the portal already refused.
+
+- **Text never carries U+2028 or U+2029.** Every text field refuses them, like control and bidi characters; `\n` is
+  the only line break and only in multi-line fields.
+- **Shown names are visible and trimmed.** A provider `name`, `promoTitle`, `promoText` and a plan `name`, when set,
+  must not start or end with whitespace, a format character (Cf: zero-width space, BOM, word joiner) or a variation
+  selector, and must hold at least one other character. The portal store and its admin apply the same rule, so a
+  value the admin accepts always seals.
+- **Older readers refuse bundles with the new fields.** Bundles decode with unknown fields refused and `v` stays 1,
+  so a reader built before decision 14 refuses the whole bundle (news, achievements, support) once one provider has a
+  `name` or one news item a `tag`. Nothing was deployed when the fields landed, so this costs nothing now; from the
+  first release on, a new optional field either ships to every reader before the portal sets it or bumps `v`.

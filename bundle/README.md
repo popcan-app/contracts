@@ -64,7 +64,9 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
 ## Guarantees
 
 - Every list, string and number has a cap (see the `Max*` constants); text rejects control and bidi-override
-  characters and invalid UTF-8. `Validate` returns a `*FieldError` naming the field (matches `ErrInvalid`), never a
+  characters, U+2028 and U+2029 (`\n` is the only line break, and only where a field is multi-line) and invalid
+  UTF-8. A provider `name`, `promoTitle`, `promoText` and a plan `name`, when set, start and end with a visible
+  character and hold at least one: no blank, whitespace-only or zero-width-only values, no untrimmed ones. `Validate` returns a `*FieldError` naming the field (matches `ErrInvalid`), never a
   value.
 - `Cohort(id, flagKey)` is `uint64(sha256(publicKey ‖ "\n" ‖ flagKey)[:8]) mod 10000`, so the lower- and upper-case
   forms of one ID share cohorts; `Flag.Enabled` is on when the cohort is below `rollout × 100` or inside a range.
