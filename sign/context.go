@@ -23,12 +23,14 @@ const (
 
 	ContextDNS      = "popcan-dns-v1"
 	ContextDNSProbe = "popcan-dns-probe-v1"
+
+	ContextExportRead = "popcan-export-read-v1"
 )
 
 func Contexts() []string {
 	return []string{
 		ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore, ContextJoinAccept,
-		ContextRelayTicket, ContextRelayIssuer, ContextRelayRequest, ContextDNS, ContextDNSProbe,
+		ContextRelayTicket, ContextRelayIssuer, ContextRelayRequest, ContextDNS, ContextDNSProbe, ContextExportRead,
 	}
 }
 

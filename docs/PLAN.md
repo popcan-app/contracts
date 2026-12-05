@@ -20,3 +20,6 @@
    — done 2026-12-05; the portal and the Popcan server switch to them next.
 6. The DNS contract for `cans.page` (`dns`): DNS key, names, claims, updates, address table, probes, address state —
    done 2026-12-05; the signed DNS registry and the envelope for the per-name status — planned.
+7. The sealed data export (`export`: request body, HPKE-sealed document of kind `export`, the signed read), join test
+   vectors for reject, framing, accept preimage and refused tokens, an optional `preview` asset on catalog entries and
+   variants, and the fake edge's identity routes and failure knobs — done 2026-12-05.

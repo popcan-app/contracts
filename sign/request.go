@@ -67,20 +67,47 @@ func DecodeSignature(v string) ([]byte, error) {
 }
 
 func SignRequest(r *http.Request, s Signer, body []byte, now time.Time) {
+	signRequest(r, s, ContextIngest, body, now)
+}
+
+func SignRequestAs(r *http.Request, s Signer, context string, body []byte, now time.Time) error {
+	if !idRequestContext(context) {
+		return ErrContext
+	}
+	signRequest(r, s, context, body, now)
+	return nil
+}
+
+func signRequest(r *http.Request, s Signer, context string, body []byte, now time.Time) {
 	sentAt := FormatSentAt(now)
 	r.Header.Set(HeaderID, s.ID())
 	r.Header.Set(HeaderSentAt, sentAt)
-	r.Header.Set(HeaderSignature, EncodeSignature(s.Sign(ContextIngest, Message(r.Method, RequestTarget(r), sentAt, body))))
+	r.Header.Set(HeaderSignature, EncodeSignature(s.Sign(context, Message(r.Method, RequestTarget(r), sentAt, body))))
 }
 
 func VerifyRequest(r *http.Request, body []byte, now time.Time, window time.Duration) (string, error) {
+	return VerifyRequestAs(r, ContextIngest, body, now, window)
+}
+
+func VerifyRequestAs(r *http.Request, context string, body []byte, now time.Time, window time.Duration) (string, error) {
+	if !idRequestContext(context) {
+		return "", ErrContext
+	}
 	if err := checkClock(r.Header, now, window); err != nil {
 		return "", err
 	}
-	return VerifyStored(r.Method, RequestTarget(r), r.Header, body)
+	return verifyStored(r.Method, RequestTarget(r), r.Header, context, body)
+}
+
+func idRequestContext(context string) bool {
+	return context == ContextIngest || context == ContextExportRead
 }
 
 func VerifyStored(method, target string, h http.Header, body []byte) (string, error) {
+	return verifyStored(method, target, h, ContextIngest, body)
+}
+
+func verifyStored(method, target string, h http.Header, context string, body []byte) (string, error) {
 	popID := h.Get(HeaderID)
 	sentAt := h.Get(HeaderSentAt)
 	if popID == "" || sentAt == "" {
@@ -93,7 +120,7 @@ func VerifyStored(method, target string, h http.Header, body []byte) (string, er
 	if err != nil {
 		return "", ErrID
 	}
-	if err := verifyHeader(h, HeaderSignature, pub, ContextIngest, Message(method, target, sentAt, body)); err != nil {
+	if err := verifyHeader(h, HeaderSignature, pub, context, Message(method, target, sentAt, body)); err != nil {
 		return "", err
 	}
 	return id.EncodeID(pub)

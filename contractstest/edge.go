@@ -58,6 +58,13 @@ type Edge struct {
 	merged        map[string]string
 	deleted       map[string]bool
 	fail          failure
+	failRead      failure
+	requests      []Request
+	merges        map[string]bool
+	exports       map[string][]byte
+	reads         map[string]bool
+	referrals     map[referralKey]string
+	clicks        []Click
 }
 
 func NewEdge(cfg Config) *Edge {
@@ -68,6 +75,10 @@ func NewEdge(cfg Config) *Edge {
 		states:     map[string][]byte{},
 		merged:     map[string]string{},
 		deleted:    map[string]bool{},
+		merges:     map[string]bool{},
+		exports:    map[string][]byte{},
+		reads:      map[string]bool{},
+		referrals:  map[referralKey]string{},
 	}
 	if e.now == nil {
 		e.now = Epoch
@@ -79,6 +90,11 @@ func NewEdge(cfg Config) *Edge {
 	e.mux.HandleFunc("POST "+ingest.PathBatches, e.postBatch)
 	e.mux.HandleFunc("GET "+bundle.PathBundle, e.getBundle)
 	e.mux.HandleFunc("GET /v2/ids/{id}/state", e.getState)
+	e.mux.HandleFunc("POST "+ingest.PathMerges, e.postMerge)
+	e.mux.HandleFunc("POST /v2/ids/{id}/delete", e.postDelete)
+	e.mux.HandleFunc("POST /v2/ids/{id}/export", e.postExport)
+	e.mux.HandleFunc("GET /v2/ids/{id}/export", e.getExport)
+	e.mux.HandleFunc("GET /r/{provider}/{plan}", e.redirect)
 	return e
 }
 
@@ -219,6 +235,10 @@ func (e *Edge) store(rec Received) bool {
 }
 
 func (e *Edge) getBundle(w http.ResponseWriter, r *http.Request) {
+	if kind, retry, _, refused := e.gateRead(""); refused {
+		e.refuse(w, e.now(), kind, retry, "")
+		return
+	}
 	since := int64(0)
 	if v := r.URL.Query().Get("since"); v != "" {
 		n, err := strconv.ParseInt(v, 10, 64)
@@ -256,6 +276,10 @@ func (e *Edge) getState(w http.ResponseWriter, r *http.Request) {
 	want, err := id.Canonical(r.PathValue("id"))
 	if err != nil || want != signer {
 		e.refuse(w, now, ingest.KindSignature, 0, "")
+		return
+	}
+	if kind, retry, into, refused := e.gateRead(want); refused {
+		e.refuse(w, now, kind, retry, into)
 		return
 	}
 	e.mu.Lock()

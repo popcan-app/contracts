@@ -16,6 +16,7 @@ type Kind string
 const (
 	KindBundle Kind = "bundle"
 	KindState  Kind = "state"
+	KindExport Kind = "export"
 
 	PurposeBundle = "bundle"
 	PurposeCore   = "core"
@@ -128,6 +129,8 @@ func Seal(key ed25519.PrivateKey, cert Certificate, doc Document) (Envelope, err
 	return Envelope{Kind: doc.Kind(), Payload: payload, Signature: sig, Cert: cert}, nil
 }
 
+func (k Kind) known() bool { return k == KindBundle || k == KindState || k == KindExport }
+
 func signedBytes(kind Kind, payload []byte) []byte {
 	out := make([]byte, 0, len(kind)+1+len(payload))
 	out = append(out, kind...)
@@ -150,7 +153,7 @@ func DecodeEnvelope(raw []byte) (Envelope, error) {
 	if _, err := dec.Token(); err != io.EOF {
 		return Envelope{}, ErrEnvelope
 	}
-	if e.Kind != KindBundle && e.Kind != KindState {
+	if !e.Kind.known() {
 		return Envelope{}, ErrEnvelope
 	}
 	return e, nil
@@ -161,7 +164,7 @@ func Open(root ed25519.PublicKey, e Envelope, now time.Time) (Kind, []byte, erro
 	if err != nil {
 		return "", nil, err
 	}
-	if e.Kind != KindBundle && e.Kind != KindState {
+	if !e.Kind.known() {
 		return "", nil, ErrKind
 	}
 	if len(e.Payload) > MaxEnvelope {

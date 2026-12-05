@@ -148,3 +148,28 @@ the bundle.
 - `dns.Status` caps each family at 2 addresses and allows `published` only while the name is active.
 - Bundle relay URLs are `https` origins with lower-case DNS hosts, deduplicated by host and port; an explicit empty
   or `null` `relays` in a signed payload is refused so one bundle has one signed encoding.
+
+## 11. The data export is sealed with HPKE to a key the request carries (2026-12-05)
+
+Taken without the maintainer while building the portal's export results (portal PLAN 3.5).
+
+- **Recipient key in the request, not the ID key.** The ID key is Ed25519 and signs. Converting it to X25519 would
+  reuse one key for signing and encryption and would make every export ever produced readable by whoever later learns
+  the phrase. Instead `POST /v2/ids/{id}/export` carries a fresh recipient public key in its signed body
+  (`{"recipient","v":1}`): only the ID chooses it, it lives for one request, and an export stored on an edge stays
+  unreadable once the instance drops that key.
+- **Suite.** HPKE base mode (RFC 9180, Go's `crypto/hpke`), `MLKEM768X25519` + `HKDF-SHA256` + `ChaCha20Poly1305`.
+  The hybrid KEM costs about 1.2 KiB per request and per document and keeps exports, which sit on public edges for a
+  day and may be recorded in transit, safe against a later quantum attacker as long as either half holds. The `info`
+  binds the canonical ID, the recipient hash and the issue time, so a re-signed document cannot move a ciphertext.
+- **Signed like a state.** The sealed document is a `bundle.Envelope` of the new kind `export`, signed by the bundle
+  key under the root certificate. The product already pins the root; an edge cannot forge an export (it knows the
+  recipient key from the request) and cannot extend its 24-hour lifetime.
+- **Compression before encryption.** The plaintext is gzip of the export JSON: the content is the ID's own data with
+  nothing attacker-chosen mixed in, so length leaks of the CRIME kind do not apply, and compression keeps most exports
+  under `MaxSealed` (512 KiB), chosen so the envelope fits one 1 MiB envelope of a state push.
+- **Randomness.** `crypto/hpke` takes no reader; `Seal` therefore draws from `crypto/rand`, the one departure from
+  MOD-3 here (EXC-3). Tests make it deterministic with `testing/cryptotest.SetGlobalRandom`, which keeps the golden
+  file byte-exact.
+- **A context for the read.** `GET /v2/ids/{id}/export` is signed under `popcan-export-read-v1` with the new
+  `sign.SignRequestAs`/`VerifyRequestAs`, so a captured batch or state read cannot be replayed as an export read.

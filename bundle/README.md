@@ -8,8 +8,8 @@ The signed documents the core publishes and edges serve: the content bundle (`GE
 - The product pins the root public key. The root signs `RootCert{v, keyPublic, purpose, notBefore, notAfter}` with
   context `popcan-root-v1` (`IssueCert`); `purpose` is `bundle` or `core`. Rotating the bundle key is a new
   certificate, not a product release.
-- The bundle key signs `kind + "\n" + payload` with context `popcan-bundle-v1` (`Seal`), where `kind` is `bundle` or
-  `state`, so a state can never be presented as a bundle or the other way round.
+- The bundle key signs `kind + "\n" + payload` with context `popcan-bundle-v1` (`Seal`), where `kind` is `bundle`,
+  `state` or `export` (the sealed data export, package `export`), so no document can be presented as another kind.
 - `Envelope{kind, payload, signature, cert{payload, signature}}` is JSON with the byte fields in standard base64;
   `Encode` writes it canonically. `DecodeEnvelope` caps input at `MaxEnvelope` (4 MiB) and is strict.
 - `Open(root, env, now)` checks, in order: the certificate's root signature, its shape, its purpose (`bundle`), its
@@ -31,8 +31,9 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
 - `Bundle`: `v` 1, `version` (≥ 1, the number instances send back as `server.bundle`), `channel`, `issuedAt`,
   `minVersion`, `catalog` (achievement definitions with every field of the portal plan 7.1: slug, version, category,
   series, tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
-  kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, tab icon,
-  variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image), `providers`
+  kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, an optional
+  `preview` asset (a small flat rendering of the can texture for lists, also optional on each variant; absent from
+  the payload when not set, so bundles sealed before it existed open unchanged), tab icon, variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image), `providers`
   (per-locale description, logo, badges, sort, promo code, referral URL, plans with prices in minor units),
   `support` (amounts in minor units per region and currency, ascending), `flags` (rollout percent and hash-cohort
   ranges), `banner`, `edges`, and `relays`, the relay map of the hosted iroh relay fleet: at most `MaxRelays` (256)
