@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -121,6 +122,10 @@ func sampleBundle() Bundle {
 			{URL: "https://edge-1.example.test", Region: "eu", Weight: 10},
 			{URL: "https://edge-2.example.test", Weight: 5},
 		},
+		Relays: []Relay{
+			{URL: "https://eu-1.relay.example.test", Region: "eu", QADPort: 7842},
+			{URL: "https://us-east-1.relay.example.test", Region: "us-east", QADPort: 7842},
+		},
 	}
 }
 
@@ -231,6 +236,60 @@ func TestOpenGolden(t *testing.T) {
 	}
 	if !reflect.DeepEqual(s, sampleState()) {
 		t.Fatalf("golden state decodes to %+v", s)
+	}
+}
+
+func TestOpenBundleWithoutRelays(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("testdata", "bundle-without-relays.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := DecodeEnvelope(bytes.TrimSpace(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := OpenBundle(pub(rootKey), e, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := sampleBundle()
+	want.Relays = nil
+	if !reflect.DeepEqual(b, want) {
+		t.Fatalf("bundle without relays decodes to %+v", b)
+	}
+	for _, relays := range [][]Relay{nil, {}} {
+		want.Relays = relays
+		payload, err := Marshal(want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(payload, []byte(`"relays"`)) || !bytes.Equal(payload, e.Payload) {
+			t.Fatal("an empty relay map changes the canonical payload")
+		}
+	}
+}
+
+func TestOpenBundleRefusesExplicitEmptyRelays(t *testing.T) {
+	b := sampleBundle()
+	b.Relays = nil
+	payload, err := Marshal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cert(t, rootKey, bundleKey, PurposeBundle)
+	if _, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, payload), now); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{`[]`, `null`} {
+		bad := bytes.Replace(payload, []byte(`"support":`), []byte(`"relays":`+v+`,"support":`), 1)
+		if bytes.Equal(bad, payload) {
+			t.Fatal("payload has no support field to insert before")
+		}
+		_, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, bad), now)
+		var fe *FieldError
+		if !errors.As(err, &fe) || fe.Field != "relays" {
+			t.Fatalf("relays %s: %v", v, err)
+		}
 	}
 }
 
@@ -554,6 +613,34 @@ func TestBundleValidate(t *testing.T) {
 		{"edge over http", func(b *Bundle) { b.Edges[0].URL = "http://edge.example.test" }, "edges.url"},
 		{"duplicate edge", func(b *Bundle) { b.Edges[1].URL = b.Edges[0].URL }, "edges.url"},
 		{"edge weight", func(b *Bundle) { b.Edges[0].Weight = 0 }, "edges.weight"},
+		{"no relays", func(b *Bundle) { b.Relays = nil }, ""},
+		{"relay over http", func(b *Bundle) { b.Relays[0].URL = "http://eu-1.relay.example.test" }, "relays.url"},
+		{"relay with credentials", func(b *Bundle) { b.Relays[0].URL = "https://u:p@eu-1.relay.example.test" }, "relays.url"},
+		{"duplicate relay", func(b *Bundle) { b.Relays[1].URL = b.Relays[0].URL }, "relays.url"},
+		{"duplicate relay with slash", func(b *Bundle) { b.Relays[1].URL = b.Relays[0].URL + "/" }, "relays.url"},
+		{"duplicate relay with default port", func(b *Bundle) { b.Relays[1].URL = b.Relays[0].URL + ":443" }, "relays.url"},
+		{"relay with slash", func(b *Bundle) { b.Relays[0].URL += "/" }, ""},
+		{"relay with port", func(b *Bundle) { b.Relays[0].URL += ":8443" }, ""},
+		{"relay upper-case host", func(b *Bundle) { b.Relays[0].URL = "https://EU-1.relay.example.test" }, "relays.url"},
+		{"relay with path", func(b *Bundle) { b.Relays[0].URL += "/relay" }, "relays.url"},
+		{"relay with query", func(b *Bundle) { b.Relays[0].URL += "/?x=1" }, "relays.url"},
+		{"relay with empty query", func(b *Bundle) { b.Relays[0].URL += "?" }, "relays.url"},
+		{"relay ipv4 literal", func(b *Bundle) { b.Relays[0].URL = "https://203.0.113.7" }, "relays.url"},
+		{"relay ipv6 literal", func(b *Bundle) { b.Relays[0].URL = "https://[2001:db8::1]:443" }, "relays.url"},
+		{"relay localhost", func(b *Bundle) { b.Relays[0].URL = "https://localhost" }, "relays.url"},
+		{"relay under localhost", func(b *Bundle) { b.Relays[0].URL = "https://r.localhost" }, "relays.url"},
+		{"relay port zero", func(b *Bundle) { b.Relays[0].URL += ":0" }, "relays.url"},
+		{"relay padded port", func(b *Bundle) { b.Relays[0].URL += ":0443" }, "relays.url"},
+		{"relay without region", func(b *Bundle) { b.Relays[0].Region = "" }, "relays.region"},
+		{"relay region too long", func(b *Bundle) { b.Relays[0].Region = strings.Repeat("a", MaxRelayRegion+1) }, "relays.region"},
+		{"relay region with space", func(b *Bundle) { b.Relays[0].Region = "eu west" }, "relays.region"},
+		{"relay qad port zero", func(b *Bundle) { b.Relays[0].QADPort = 0 }, "relays.qadPort"},
+		{"relay qad port too large", func(b *Bundle) { b.Relays[0].QADPort = 65536 }, "relays.qadPort"},
+		{"too many relays", func(b *Bundle) {
+			for i := range MaxRelays {
+				b.Relays = append(b.Relays, Relay{URL: "https://r" + strconv.Itoa(i) + ".relay.example.test", Region: "eu", QADPort: 7842})
+			}
+		}, "relays"},
 		{"too many edges", func(b *Bundle) {
 			for range MaxEdges {
 				b.Edges = append(b.Edges, b.Edges[0])

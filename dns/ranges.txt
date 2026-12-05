@@ -1,0 +1,50 @@
+0.0.0.0/8	no	iana	This network
+0.0.0.0/32	no	iana	This host on this network
+10.0.0.0/8	no	iana	Private-Use
+100.64.0.0/10	no	iana	Shared Address Space
+127.0.0.0/8	no	iana	Loopback
+169.254.0.0/16	no	iana	Link Local
+172.16.0.0/12	no	iana	Private-Use
+192.0.0.0/24	no	iana	IETF Protocol Assignments
+192.0.0.0/29	no	iana	IPv4 Service Continuity Prefix
+192.0.0.8/32	no	iana	IPv4 dummy address
+192.0.0.9/32	no	extra	Port Control Protocol Anycast (shared, no single owner)
+192.0.0.10/32	no	extra	Traversal Using Relays around NAT Anycast (shared, no single owner)
+192.0.0.170/32	no	iana	NAT64/DNS64 Discovery
+192.0.0.171/32	no	iana	NAT64/DNS64 Discovery
+192.0.2.0/24	no	iana	Documentation (TEST-NET-1)
+192.88.99.0/24	no	iana	Deprecated (6to4 Relay Anycast)
+192.168.0.0/16	no	iana	Private-Use
+198.18.0.0/15	no	iana	Benchmarking
+198.51.100.0/24	no	iana	Documentation (TEST-NET-2)
+203.0.113.0/24	no	iana	Documentation (TEST-NET-3)
+224.0.0.0/4	no	extra	Multicast
+240.0.0.0/4	no	iana	Reserved
+255.255.255.255/32	no	iana	Limited Broadcast
+::/3	no	extra	Outside IPv6 global unicast (2000::/3)
+::/128	no	iana	Unspecified Address
+::1/128	no	iana	Loopback Address
+::ffff:0.0.0.0/96	no	iana	IPv4-mapped Address
+64:ff9b:1::/48	no	iana	IPv4-IPv6 Translation (local use)
+100::/64	no	iana	Discard-Only Address Block
+100:0:0:1::/64	no	iana	Dummy IPv6 Prefix
+2001::/23	no	iana	IETF Protocol Assignments
+2001::/32	no	iana	TEREDO
+2001:1::1/128	no	extra	Port Control Protocol Anycast (shared, no single owner)
+2001:1::2/128	no	extra	Traversal Using Relays around NAT Anycast (shared, no single owner)
+2001:1::3/128	no	extra	DNS-SD Service Registration Protocol Anycast (shared, no single owner)
+2001:2::/48	no	iana	Benchmarking
+2001:3::/32	no	extra	AMT (shared anycast, no single owner)
+2001:4:112::/48	no	extra	AS112-v6 (shared anycast, no single owner)
+2001:10::/28	no	iana	Deprecated (previously ORCHID)
+2001:20::/28	no	extra	ORCHIDv2 (identifiers, not host addresses)
+2001:30::/28	no	extra	Drone Remote ID Protocol Entity Tags (DETs) Prefix (identifiers, not host addresses)
+2001:db8::/32	no	iana	Documentation
+2002::/16	no	iana	6to4
+3fff::/20	no	iana	Documentation
+4000::/2	no	extra	Outside IPv6 global unicast (2000::/3)
+5f00::/16	no	iana	Segment Routing (SRv6) SIDs
+8000::/1	no	extra	Outside IPv6 global unicast (2000::/3)
+fc00::/7	no	iana	Unique-Local
+fe80::/10	no	iana	Link-Local Unicast
+ff00::/8	no	extra	Multicast

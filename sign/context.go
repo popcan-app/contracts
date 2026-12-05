@@ -16,10 +16,20 @@ const (
 	ContextCore   = "cannery-core-v1"
 
 	ContextJoinAccept = "popcan-join-accept-v1"
+
+	ContextRelayTicket  = "popcan-relay-ticket-v1"
+	ContextRelayIssuer  = "popcan-relay-issuer-v1"
+	ContextRelayRequest = "popcan-relay-ticket-request-v1"
+
+	ContextDNS      = "popcan-dns-v1"
+	ContextDNSProbe = "popcan-dns-probe-v1"
 )
 
 func Contexts() []string {
-	return []string{ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore, ContextJoinAccept}
+	return []string{
+		ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore, ContextJoinAccept,
+		ContextRelayTicket, ContextRelayIssuer, ContextRelayRequest, ContextDNS, ContextDNSProbe,
+	}
 }
 
 func Known(context string) bool { return slices.Contains(Contexts(), context) }

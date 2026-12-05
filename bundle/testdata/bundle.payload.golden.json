@@ -209,6 +209,18 @@
       }
     }
   ],
+  "relays": [
+    {
+      "qadPort": 7842,
+      "region": "eu",
+      "url": "https://eu-1.relay.example.test"
+    },
+    {
+      "qadPort": 7842,
+      "region": "us-east",
+      "url": "https://us-east-1.relay.example.test"
+    }
+  ],
   "support": {
     "regions": [
       {

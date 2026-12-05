@@ -1,0 +1,16 @@
+{
+  "phrase": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+  "id": "pop1l0pu5syp60vms2keyz0c6d2z2d8zhph8n7ed20qaf4anjkj28a9snqs6cv",
+  "dnsKey": "T0MCqg95IDXYaux_Sow7Cg6OLXI_WJNT_VdPMf0uSqs",
+  "now": "2026-12-05T10:00:00Z",
+  "nameEntropy": "0001021f20ff1a1b1e07",
+  "name": "abc7a7236h",
+  "claim": "{\"dnsKey\":\"T0MCqg95IDXYaux_Sow7Cg6OLXI_WJNT_VdPMf0uSqs\",\"sig\":\"Yhl967FFU_jNYvzEsuQcND0eMZG361cVBkuS7JBs2XEXN7lZv9mjPGSy4yFlpQYBFjU8oA3BAIGl_3Fqe6K7AQ\",\"time\":\"2026-12-05T10:00:00Z\",\"v\":1}",
+  "chosenClaim": "{\"dnsKey\":\"T0MCqg95IDXYaux_Sow7Cg6OLXI_WJNT_VdPMf0uSqs\",\"name\":\"kitchen\",\"sig\":\"z9suoREUkT6W7SIqp4jqVsR9Ia8jH4KJsvPSIaZvw5n-pbDdIEikeLqkRCwl5_q_E8hGGtWBsOEX8-0kb9bsCQ\",\"time\":\"2026-12-05T10:00:00Z\",\"v\":1,\"voucher\":\"dm91Y2hlci0wMDAwMDAwMQ\"}",
+  "update": "{\"a\":[\"1.2.3.4\"],\"aaaa\":[\"2a00::1\",\"2a00::2\"],\"mode\":\"ddns\",\"name\":\"abc7a7236h\",\"seq\":7,\"sig\":\"TaiIM1QruadCFy8OBPTCysuGsuq08XO_Yeb2kuQJYTpQPLY0Rnwtai-VDdEjAXMpLv64pwiIFTUu7OeTNDUtAQ\",\"time\":\"2026-12-05T10:00:00Z\",\"txt\":[\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"],\"v\":1}",
+  "keepalive": "{\"mode\":\"ddns\",\"name\":\"abc7a7236h\",\"seq\":8,\"sig\":\"IfwFAlKSmxdJFtOMb_GxPRQjtZXCXXS4VPo8r-KbWLSUgPUswuN_GERpts2ywKKM4k3VxeaSajsFsP6AN6lTDw\",\"time\":\"2026-12-06T10:00:00Z\",\"v\":1}",
+  "probeQuery": "addr=1.2.3.4\u0026edge=4OHi4-Tl5ufo6err7O3u7-Dh4uPk5ebn6Onq6-zt7u8\u0026nonce=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\u0026port=443",
+  "probeMessage": "0a616263376137323336680000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fe0e1e2e3e4e5e6e7e8e9eaebecedeeefe0e1e2e3e4e5e6e7e8e9eaebecedeeef0400000000000000000000ffff0102030401bb",
+  "probeReply": "{\"sig\":\"xKbeV9JfVr9mUKYtuQr0wRD9TLvs82PdzUYwvY649dzNtH6ltHf7qtLAl2qatXOC20RYyAQVEo_kt7MJ5Tc9CQ\",\"v\":1}",
+  "status": "{\"addresses\":[{\"address\":\"1.2.3.4\",\"state\":\"published\"},{\"address\":\"2a00::1\",\"reason\":\"unreachable\",\"state\":\"pending\"},{\"address\":\"2a00::2\",\"reason\":\"wrong-answer\",\"state\":\"withdrawn\"}],\"mode\":\"ddns\",\"name\":\"abc7a7236h\",\"seq\":7,\"state\":\"active\",\"v\":1}"
+}

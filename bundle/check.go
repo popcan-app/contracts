@@ -2,7 +2,9 @@ package bundle
 
 import (
 	"math"
+	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -94,6 +96,48 @@ func httpsOK(s string) bool {
 	}
 	u, err := url.Parse(s)
 	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && u.Fragment == ""
+}
+
+func relayOrigin(s string) (string, bool) {
+	if !httpsOK(s) {
+		return "", false
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Opaque != "" || u.RawPath != "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery {
+		return "", false
+	}
+	host := u.Hostname()
+	if !hostnameOK(host) || host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return "", false
+	}
+	if _, err := netip.ParseAddr(host); err == nil {
+		return "", false
+	}
+	port := u.Port()
+	if port == "" {
+		port = "443"
+	} else if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 || strconv.Itoa(n) != port {
+		return "", false
+	}
+	return host + ":" + port, true
+}
+
+func hostnameOK(h string) bool {
+	if h == "" || len(h) > 253 {
+		return false
+	}
+	for label := range strings.SplitSeq(h, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for i := range len(label) {
+			c := label[i]
+			if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func hexColorOK(s string) bool {

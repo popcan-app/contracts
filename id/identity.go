@@ -27,21 +27,35 @@ func FromMnemonic(phrase string) (*Identity, error) {
 	if err != nil {
 		return nil, err
 	}
-	seed, err := Seed(m, "")
+	key, err := DeriveKey(m, KeyInfo)
 	if err != nil {
-		return nil, ErrDerive
+		return nil, err
 	}
-	keySeed, err := hkdf.Key(sha256.New, seed, []byte(KeySalt), KeyInfo, ed25519.SeedSize)
-	if err != nil {
-		return nil, ErrDerive
-	}
-	key := ed25519.NewKeyFromSeed(keySeed)
 	pub, _ := key.Public().(ed25519.PublicKey)
 	id, err := EncodeID(pub)
 	if err != nil {
 		return nil, err
 	}
 	return &Identity{mnemonic: m, key: key, id: id}, nil
+}
+
+func DeriveKey(phrase, info string) (ed25519.PrivateKey, error) {
+	if info == "" {
+		return nil, ErrDerive
+	}
+	m, err := ParseMnemonic(phrase)
+	if err != nil {
+		return nil, err
+	}
+	seed, err := Seed(m, "")
+	if err != nil {
+		return nil, ErrDerive
+	}
+	keySeed, err := hkdf.Key(sha256.New, seed, []byte(KeySalt), info, ed25519.SeedSize)
+	if err != nil {
+		return nil, ErrDerive
+	}
+	return ed25519.NewKeyFromSeed(keySeed), nil
 }
 
 func Generate(r io.Reader) (*Identity, error) {

@@ -16,3 +16,7 @@
 3. The Popcan server (popcan-app/popcan) and the portal use these contracts — in progress.
 4. The join protocol (`popcan/join/1`, package `join`) between servers — done 2026-12-05; mesh control
    (`popcan/ctl/1`) — planned.
+5. Relay tickets (`relay`, moved from the portal with its API, contexts and vectors) and the relay map in the bundle
+   — done 2026-12-05; the portal and the Popcan server switch to them next.
+6. The DNS contract for `cans.page` (`dns`): DNS key, names, claims, updates, address table, probes, address state —
+   done 2026-12-05; the signed DNS registry and the envelope for the per-name status — planned.

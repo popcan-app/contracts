@@ -35,7 +35,13 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
   variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image), `providers`
   (per-locale description, logo, badges, sort, promo code, referral URL, plans with prices in minor units),
   `support` (amounts in minor units per region and currency, ascending), `flags` (rollout percent and hash-cohort
-  ranges), `banner`, `edges`.
+  ranges), `banner`, `edges`, and `relays`, the relay map of the hosted iroh relay fleet: at most `MaxRelays` (256)
+  entries of `url`, `region` (a slug of at most 32 characters) and `qadPort` (1–65535, the UDP port of QUIC address
+  discovery). A relay `url` is an `https` origin: a lower-case DNS host name (no IP literal, no `localhost`), an
+  optional port without leading zeros, path empty or `/`, no query; two entries with the same host and port (443 when
+  absent) are refused. The field is optional: an empty map is omitted from the payload, so bundles sealed before it
+  existed open unchanged (`testdata/bundle-without-relays.json`), and `OpenBundle` refuses a payload that spells
+  `relays` out as `[]` or `null`, so one bundle has one signed encoding.
 - Assets are referenced by `sha256` (lower-case hex), `size` (1 byte to 32 MiB) and an `https` URL; consumers must
   check the hash and size of what they download against the signed reference.
 - `State`: `v` 1, canonical `pop1…` `id`, `revision`, `bundle`, `issuedAt`, `unlocks` (date and source: stats,

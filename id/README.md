@@ -11,6 +11,8 @@ The Popcan ID: a 12-word BIP39 English phrase → BIP39 seed (PBKDF2-SHA512, emp
 - `Identity.ID`, `Mnemonic`, `PublicKey`, and `Sign(context, msg)`, which signs `context + "\n" + msg` (`Framed`).
   Contexts are the constants in `sign`; never sign raw bytes with the ID key.
 - `EncodeID(pub)`, `DecodeID(id)`, `Canonical(id)`, `Short(id)` (`pop1l0pu…s6cv`, what panels show).
+- `DeriveKey(phrase, info)`: the same derivation with another HKDF info string, for keys that must not be linkable to
+  the ID (the DNS key, `popcan-dns/ed25519/v1`, in `dns`). An empty info is refused (`ErrDerive`).
 - `ParseMnemonic`, `NewMnemonic`, `MnemonicFromEntropy`, `Seed`, and the bech32m codec (`EncodeBech32m`,
   `DecodeBech32m`, `DecodeBech32mBytes`).
 
@@ -18,6 +20,8 @@ The Popcan ID: a 12-word BIP39 English phrase → BIP39 seed (PBKDF2-SHA512, emp
 
 - The phrase, seed and BIP39 wordlist follow BIP39 exactly; tests run the official vectors (TREZOR passphrase) and
   the official bech32m vectors (BIP350).
+- Keys derived with different info strings are independent: knowing one public key says nothing about another
+  (HKDF-SHA256), tested in `dns` against the ID.
 - The same phrase always gives the same key and ID; derivation never changes (a new derivation would be a new info
   string and a new ID).
 - `DecodeID` accepts only the `pop` prefix (decision 6), in either case; any other prefix is `ErrInvalidID`.

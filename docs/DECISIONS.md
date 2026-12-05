@@ -94,3 +94,57 @@ server. Details taken without the maintainer, specified in `join/README.md`:
 - Small-order and non-canonical Ed25519 keys are refused for the main and the joiner key (`id.WeakKey`, the check
   `id` already applies to IDs).
 - `join` reuses `bundle.Canonical` for canonical JSON instead of a second copy (MOD-10).
+
+## 9. Relay tickets and the DNS contract live here (2026-12-05)
+
+The maintainer asked for the relay ticket format and the `cans.page` DNS contract in `contracts`, because the Popcan
+server and the portal both speak them. Details taken without the maintainer, specified in `relay/README.md` and
+`dns/README.md`:
+
+- **Relay tickets move unchanged.** Same layouts, contexts and vectors as the portal's first copy, so tickets already
+  issued in tests stay valid; the three contexts join `sign.Contexts()`. Tickets, certificates and requests are binary
+  (decision 7): they ride in an `Authorization` header on every relay connection and must stay under 256 bytes. The
+  edge API around them (`POST /v2/relay/tickets`) is plain JSON carrying the binary texts; it is not signed itself,
+  since the request inside is. The response repeats the ticket's expiry and renewal time so the server need not parse
+  the ticket, and the decoder requires them to match it.
+- **DNS claims and updates are signed canonical JSON** (decision 7): a few per instance per day, logged and forwarded
+  by edges to the core and to other edges, and read by the browser panel. The signature is inside the body, over
+  `kind + "\n" + canonical JSON without sig` under `popcan-dns-v1`, so the exact bytes can be forwarded and re-checked
+  anywhere without headers; `kind` (`claim`, `records`) keeps a claim from verifying as an update. Bodies must equal
+  their canonical form. Absent and empty record lists differ (untouched vs removed), so the lists are optional JSON
+  arrays and `null` is refused.
+- **Probe replies are binary-signed:** the signed message is a fixed 147-byte layout (name padded to 63 bytes, nonce,
+  edge ID, family, 16-byte address, port) under `popcan-dns-probe-v1`, because the probe path signs for anyone who
+  asks: a fixed binary layout under a context that shares no prefix with `popcan-dns-v1` can never be read as a
+  document (tested both ways). The edge passes the address, port, edge ID and nonce in the probe query; the instance
+  signs only addresses it declared itself.
+- **Names.** Generated names are 10 characters of lower-case RFC 4648 base32 (50 bits). Chosen names are LDH labels of
+  3–63 characters without leading or trailing hyphen, never `??--` (so no `xn--` and no other ACE form), never in the
+  reserved list, and never of the generated shape, so the two namespaces cannot collide. A chosen name travels in the
+  claim with its voucher (`name` and `voucher` together or neither); confusable checks stay in the core.
+- **Public unicast.** The table in `dns/ranges.txt` lists every IANA special-purpose entry not globally reachable,
+  the globally reachable entries nested inside those, plus IPv4 multicast and everything outside IPv6 `2000::/3`.
+  The most specific entry decides. 6to4 (`2002::/16`) and Teredo (`2001::/32`) are refused whatever IPv4 they embed,
+  so a separate embedded-address check adds nothing. The operator's own edge, decoy and synthesized ranges are passed
+  in by the caller (`CheckAddress`), since they are deployment data.
+- **Per-name status** (`dns.Status`) is a canonical JSON document keyed by the name, never by the Popcan ID, so it
+  cannot be carried in the per-ID state; the envelope that signs it is left to the DNS registry work.
+
+## 10. Review of the relay and DNS contracts (2026-12-05)
+
+Taken without the maintainer after review; refines decision 9 (the range-table and name clauses) and the relay map in
+the bundle.
+
+- `relay.Claims.RenewAt()` rounds down to a whole second, so every ticket `Issue` accepts has a response the edge can
+  encode. `DecodeTicketResponse` takes the endpoint that asked and refuses a ticket for another one (`ErrSubject`).
+- A probe names port 443 only: the edge must never be steered to another port of an address a user picked.
+- The range table answers whether a user's host can own an address: shared anycast service addresses (PCP, TURN,
+  DNS-SD SRP, AMT, AS112-v6) and the ORCHIDv2 and DET identifier prefixes are refused, though IANA calls them globally
+  reachable. Other nested global entries (the 6a44 relay) stay refused by their parent.
+- Reserved names grow to mail and autoconfiguration hostnames clients query on their own, plus infrastructure
+  prefixes (`ns`, `relay`, `edge`, …) followed by digits or hyphens; `CheckName` applies them to generated names too
+  and `GenerateName` draws again. `_psl` is dropped: the label syntax already refuses it.
+- `dns.CheckTime` refuses a window outside 1 ns to 10 minutes instead of widening it, as `relay.VerifyRequest` does.
+- `dns.Status` caps each family at 2 addresses and allows `published` only while the name is active.
+- Bundle relay URLs are `https` origins with lower-case DNS hosts, deduplicated by host and port; an explicit empty
+  or `null` `relays` in a signed payload is refused so one bundle has one signed encoding.

@@ -179,18 +179,28 @@ func Open(root ed25519.PublicKey, e Envelope, now time.Time) (Kind, []byte, erro
 
 func OpenBundle(root ed25519.PublicKey, e Envelope, now time.Time) (Bundle, error) {
 	var b Bundle
-	if err := openInto(root, e, now, KindBundle, &b); err != nil {
+	payload, err := openInto(root, e, now, KindBundle, &b)
+	if err != nil {
 		return Bundle{}, err
 	}
 	if err := b.Validate(); err != nil {
 		return Bundle{}, err
+	}
+	if len(b.Relays) == 0 {
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(payload, &fields); err != nil {
+			return Bundle{}, invalid("json")
+		}
+		if _, present := fields["relays"]; present {
+			return Bundle{}, invalid("relays")
+		}
 	}
 	return b, nil
 }
 
 func OpenState(root ed25519.PublicKey, e Envelope, now time.Time, wantID string) (State, error) {
 	var s State
-	if err := openInto(root, e, now, KindState, &s); err != nil {
+	if _, err := openInto(root, e, now, KindState, &s); err != nil {
 		return State{}, err
 	}
 	if err := s.Validate(); err != nil {
@@ -207,18 +217,18 @@ func OpenState(root ed25519.PublicKey, e Envelope, now time.Time, wantID string)
 	return s, nil
 }
 
-func openInto(root ed25519.PublicKey, e Envelope, now time.Time, want Kind, v any) error {
+func openInto(root ed25519.PublicKey, e Envelope, now time.Time, want Kind, v any) ([]byte, error) {
 	kind, payload, err := Open(root, e, now)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if kind != want {
-		return ErrKind
+		return nil, ErrKind
 	}
 	if err := strictDecode(payload, v); err != nil {
-		return invalid("json")
+		return nil, invalid("json")
 	}
-	return nil
+	return payload, nil
 }
 
 func decodeCanonical(raw []byte, v any) error {

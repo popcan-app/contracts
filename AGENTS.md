@@ -2,7 +2,7 @@
 
 Read [docs/RULES.md](docs/RULES.md) first: the rules of every popcan-app repository, synced from formula. Then [docs/PLAN.md](docs/PLAN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). [docs/DECISIONS.md](docs/DECISIONS.md) records what was decided and why; [docs/QUESTIONS.md](docs/QUESTIONS.md) lists what the maintainer still has to decide, each with a recommended answer.
 
-contracts holds the contracts Popcan's self-hosted server and the maintainer's portal (`cannery`) share: the Popcan ID (BIP39 phrase, Ed25519 key, bech32m `pop1…`), context-bound signatures, the ingest batch envelope and its closed counter registry, the signed content bundle and per-ID state, the pay token an instance signs for the payment site, and the join protocol between Popcan servers (`popcan/join/1`). It is public (Apache-2.0) because the product is public; it holds only types, signatures, pure validation and conformance helpers: no services, no network, no storage, no clock (MOD-1, MOD-3).
+contracts holds the contracts Popcan's self-hosted server and the maintainer's portal (`cannery`) share: the Popcan ID (BIP39 phrase, Ed25519 key, bech32m `pop1…`), context-bound signatures, the ingest batch envelope and its closed counter registry, the signed content bundle and per-ID state, the pay token an instance signs for the payment site, the join protocol between Popcan servers (`popcan/join/1`), relay tickets for the hosted iroh relay fleet, and the dynamic DNS contract for instance names under `cans.page`. It is public (Apache-2.0) because the product is public; it holds only types, signatures, pure validation and conformance helpers: no services, no network, no storage, no clock (MOD-1, MOD-3).
 
 Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a change done.
 
@@ -14,6 +14,8 @@ Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a 
 - `bundle`: the signed content bundle, the root certificate chain, per-ID state
 - `paytoken`: the ownership token for the payment site
 - `join`: the server-to-server join protocol: sync token, commit-reveal handshake, emoji SAS, signed accept
+- `relay`: relay tickets, issuer certificates, ticket requests and the edge's ticket API bodies
+- `dns`: the DNS key, names, claims, record updates, the public-unicast range table (`dns/ranges.txt`), probes and address state
 - `contractstest`: an in-process fake edge and fixtures both sides use in tests
 - `testdata/` beside each package: golden files and fuzz seeds
 
