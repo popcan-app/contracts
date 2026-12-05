@@ -1,0 +1,13 @@
+[repo]
+name = "seam"
+
+[checks]
+# Go repositories fuzz by default; set false only with the reason in docs/DECISIONS.md (EXC-4).
+# fuzz = false
+# UI-STORIES and UI-TOKENS, for the kit and for apps that render it.
+# ui = true
+
+# [[allow]]
+# check = "MOD-DOCS"
+# path = "internal/db/gen"
+# reason = "why the rule cannot hold here"

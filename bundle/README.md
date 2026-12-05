@@ -1,0 +1,58 @@
+# bundle
+
+The signed documents the core publishes and edges serve: the content bundle (`GET /v2/bundle`) and the per-ID state
+(`GET /v2/ids/{id}/state`), plus the root certificate chain that lets the product pin one offline root key.
+
+## Trust chain
+
+- The product pins the root public key. The root signs `RootCert{v, keyPublic, purpose, notBefore, notAfter}` with
+  context `popcan-root-v1` (`IssueCert`); `purpose` is `bundle` or `core`. Rotating the bundle key is a new
+  certificate, not a product release.
+- The bundle key signs `kind + "\n" + payload` with context `popcan-bundle-v1` (`Seal`), where `kind` is `bundle` or
+  `state`, so a state can never be presented as a bundle or the other way round.
+- `Envelope{kind, payload, signature, cert{payload, signature}}` is JSON with the byte fields in standard base64;
+  `Encode` writes it canonically. `DecodeEnvelope` caps input at `MaxEnvelope` (4 MiB) and is strict.
+- `Open(root, env, now)` checks, in order: the certificate's root signature, its shape, its purpose (`bundle`), its
+  validity at `now`, the kind, the envelope signature with the certified key, and that the payload is canonical JSON.
+  `OpenBundle` and `OpenState(…, wantID)` then decode strictly (unknown fields rejected) and run `Validate`;
+  `OpenState` also requires the state's ID to be the key of `wantID` (any accepted ID form). `VerifyCert` checks a
+  certificate for any purpose (edges and pay use it for the core key when they do not pin it directly).
+
+## Canonical JSON
+
+Signed payloads are canonical (`Canonical`, `Marshal`): object keys sorted bytewise, no insignificant whitespace,
+strings escaped by `encoding/json` without HTML escaping, integers only (no fractions, exponents, `-0`, leading zeros
+or more than 19 digits). Times are RFC 3339 UTC strings in whole seconds. Rarity is integer basis points (0–10000);
+the texture offset `offsetU` is basis points of the circumference (0–9999). Equal documents seal to equal bytes
+(ed25519 is deterministic); `testdata/*.golden.json` pin both envelopes and their payloads.
+
+## Documents
+
+- `Bundle`: `v` 1, `version` (≥ 1, the number instances send back as `server.bundle`), `channel`, `issuedAt`,
+  `minVersion`, `catalog` (achievement definitions with every field of the portal plan 7.1: slug, version, category,
+  series, tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
+  kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, tab icon,
+  variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image), `providers`
+  (per-locale description, logo, badges, sort, promo code, referral URL, plans with prices in minor units),
+  `support` (amounts in minor units per region and currency, ascending), `flags` (rollout percent and hash-cohort
+  ranges), `banner`, `edges`.
+- Assets are referenced by `sha256` (lower-case hex), `size` (1 byte to 32 MiB) and an `https` URL; consumers must
+  check the hash and size of what they download against the signed reference.
+- `State`: `v` 1, canonical `pop1…` `id`, `revision`, `bundle`, `issuedAt`, `unlocks` (date and source: stats,
+  support, merge, retro, manual), `progress`, `rarity` (basis points, or `new` while too few IDs are active),
+  `instances`, `support` status. Every list is sorted by slug with no duplicates.
+- Tab icons (`ValidTabIcon`): one SVG path `d` of at most 2 KiB made only of path commands, numbers (at most 1000,
+  six decimals) and separators, starting with a move and ending closed. Geometry inside the 24×24 box is the editor's
+  check.
+
+## Guarantees
+
+- Every list, string and number has a cap (see the `Max*` constants); text rejects control and bidi-override
+  characters and invalid UTF-8. `Validate` returns a `*FieldError` naming the field (matches `ErrInvalid`), never a
+  value.
+- `Cohort(id, flagKey)` is `uint64(sha256(publicKey ‖ "\n" ‖ flagKey)[:8]) mod 10000`, so `pop1…` and `molo1…`
+  forms of one ID share cohorts; `Flag.Enabled` is on when the cohort is below `rollout × 100` or inside a range.
+- One error set (`errors.go`). No clock (callers pass `now`), no I/O, no package state.
+- Hostile input never panics: `FuzzDecodeEnvelope`, `FuzzOpenPayload` (arbitrary payloads under a valid signature),
+  `FuzzCanonical`, `FuzzValidTabIcon`, `FuzzVerifyCert` (arbitrary certificate payloads under a valid root
+  signature).

@@ -1,0 +1,44 @@
+GO ?= go
+FORMULA_DIR ?= ../formula
+
+.PHONY: check check-fast lint vet test cross build fmt fuzz vuln work formula
+
+check: lint vet test cross build formula
+
+check-fast:
+	bash scripts/check-fast.sh
+
+lint:
+	golangci-lint run ./...
+	golangci-lint fmt --diff ./...
+
+vet:
+	$(GO) vet ./...
+
+test:
+	$(GO) test -race ./...
+
+cross:
+	GOOS=linux GOARCH=amd64 $(GO) vet ./...
+	GOOS=linux GOARCH=arm64 $(GO) vet ./...
+
+build:
+	CGO_ENABLED=0 $(GO) build -trimpath ./...
+
+fmt:
+	golangci-lint fmt ./...
+
+fuzz:
+	bash scripts/fuzz.sh all $(or $(SECONDS_PER_TARGET),60)
+
+vuln:
+	$(GO) mod verify
+	govulncheck ./...
+
+work:
+	test -f go.work || $(GO) work init . $(SIBLINGS)
+
+formula:
+	@if command -v formula >/dev/null 2>&1; then formula check "$(CURDIR)"; \
+	elif [ -f "$(FORMULA_DIR)/cmd/formula/main.go" ]; then mise exec -C "$(FORMULA_DIR)" -- go run ./cmd/formula check "$(CURDIR)"; \
+	else echo "formula: not installed and no checkout at $(FORMULA_DIR); clone popcan-app/formula there or set FORMULA_DIR" >&2; exit 1; fi

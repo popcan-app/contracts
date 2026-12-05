@@ -1,0 +1,29 @@
+{
+  "v": 2,
+  "instance": "in_5kq2w8c9x3m1t7ba",
+  "seq": 412,
+  "server": {
+    "version": "0.7.0",
+    "bundle": 18,
+    "channel": "stable"
+  },
+  "days": [
+    {
+      "date": "2026-12-04",
+      "online": true,
+      "counters": {
+        "devices.online_minutes": 4320,
+        "input.scrolls": 830,
+        "screen.rotations": 14
+      },
+      "gauges": {
+        "devices.count": 3,
+        "uptime.longest_device_minutes": 59040
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "online": false
+    }
+  ]
+}
