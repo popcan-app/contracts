@@ -43,6 +43,8 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
   absent) are refused. The field is optional: an empty map is omitted from the payload, so bundles sealed before it
   existed open unchanged (`testdata/bundle-without-relays.json`), and `OpenBundle` refuses a payload that spells
   `relays` out as `[]` or `null`, so one bundle has one signed encoding.
+- `PathRedirect(provider, plan)` is the edge's referral redirect path `/r/{provider}/{plan}` for a provider slug and
+  plan id; anything that is not a slug is refused (`false`), so the path never carries other segments or a query.
 - Assets are referenced by `sha256` (lower-case hex), `size` (1 byte to 32 MiB) and an `https` URL; consumers must
   check the hash and size of what they download against the signed reference.
 - `State`: `v` 1, canonical `pop1…` `id`, `revision`, `bundle`, `issuedAt`, `unlocks` (date and source: stats,

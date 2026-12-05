@@ -31,6 +31,13 @@ const (
 
 func PathState(id string) string { return "/v2/ids/" + id + "/state" }
 
+func PathRedirect(provider, plan string) (string, bool) {
+	if !slugOK(provider) || !slugOK(plan) {
+		return "", false
+	}
+	return "/r/" + provider + "/" + plan, true
+}
+
 type Bundle struct {
 	V          int           `json:"v"`
 	Version    int64         `json:"version"`

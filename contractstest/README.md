@@ -38,7 +38,7 @@ with the fixture keys; `ExportRequest` and `ExportRead` build the signed export 
   `export.SignRead` by that ID; an exact repeat of a read (same signer, time and signature) is 401, as are foreign,
   stale and ingest-context signatures; 409/410 for tombstoned IDs; 404 when none is set, or when the stored document
   no longer verifies at the edge's time (it expired). Answers are `Cache-Control: no-store`.
-- `GET /r/{provider}/{plan}` redirects (302, `Referrer-Policy: no-referrer`, no cookie) to the `https` URL set with
+- `GET /r/{provider}/{plan}` (`bundle.PathRedirect`) redirects (302, `Referrer-Policy: no-referrer`, no cookie) to the `https` URL set with
   `SetReferral` (other schemes are ignored); a `GET` is recorded in `Clicks()`, a `HEAD` is not; 404 otherwise.
 - Failure knobs: `FailNext(kind, retryAfter, n)` refuses the next `n` writes (batches, merges, deletes, exports) and
   `FailNextRead(kind, retryAfter, n)` the next `n` reads (bundle, state, export, redirect), each with the error body

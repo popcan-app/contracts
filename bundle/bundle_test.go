@@ -896,3 +896,26 @@ func FuzzVerifyCert(f *testing.F) {
 		}
 	})
 }
+
+func TestPathRedirect(t *testing.T) {
+	for _, tc := range []struct {
+		provider, plan, want string
+		ok                   bool
+	}{
+		{"example-cloud", "a2", "/r/example-cloud/a2", true},
+		{"cloud.example", "plan_1", "/r/cloud.example/plan_1", true},
+		{"", "a2", "", false},
+		{"example-cloud", "", "", false},
+		{"..", "a2", "", false},
+		{"Cloud", "a2", "", false},
+		{"a/b", "a2", "", false},
+		{"cloud", "a2?x=1", "", false},
+		{"cloud", "a2%2f", "", false},
+		{strings.Repeat("a", 200), "a2", "", false},
+	} {
+		got, ok := PathRedirect(tc.provider, tc.plan)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("PathRedirect(%q, %q) = %q, %v; want %q, %v", tc.provider, tc.plan, got, ok, tc.want, tc.ok)
+		}
+	}
+}
