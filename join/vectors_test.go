@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/popcan-app/contracts/id"
 	"github.com/popcan-app/contracts/sign"
 )
 
@@ -40,10 +42,14 @@ type vector struct {
 	EmojiNames  []string `json:"emojiNames"`
 	Fingerprint string   `json:"fingerprint"`
 	AcceptSig   string   `json:"acceptSignature"`
+	AcceptPre   string   `json:"acceptPreimage"`
 	Hello       string   `json:"hello"`
 	Challenge   string   `json:"challenge"`
 	Reveal      string   `json:"reveal"`
 	Accept      string   `json:"accept"`
+	Reason      string   `json:"rejectReason"`
+	Reject      string   `json:"reject"`
+	HelloFrame  string   `json:"helloFrame"`
 }
 
 type emojiEntry struct {
@@ -65,12 +71,13 @@ type vectorInput struct {
 	hints                []string
 	joinerName, mainName string
 	epoch                int64
+	reason               Reason
 }
 
 func vectorInputs() []vectorInput {
 	return []vectorInput{
-		{"no hints", nil, "Basement box", "Living room", 1},
-		{"four hints", []string{"https://relay.example.net", "192.0.2.10:7842", "[2001:db8::10]:7842", "https://relay2.example.org/r"}, "Büro ✓", "Main <server> & co", 42},
+		{"no hints", nil, "Basement box", "Living room", 1, "declined"},
+		{"four hints", []string{"https://relay.example.net", "192.0.2.10:7842", "[2001:db8::10]:7842", "https://relay2.example.org/r"}, "Büro ✓", "Main <server> & co", 42, "busy"},
 	}
 }
 
@@ -124,8 +131,8 @@ func buildVector(t *testing.T, in vectorInput) vector {
 	if v.Token, err = EncodeToken(tok); err != nil {
 		t.Fatal(err)
 	}
-	id := tok.ID()
-	v.TokenID = hex.EncodeToString(id[:])
+	tid := tok.ID()
+	v.TokenID = hex.EncodeToString(tid[:])
 
 	reg := NewRegistry(Config{})
 	if err := reg.Add(tok, now); err != nil {
@@ -177,6 +184,22 @@ func buildVector(t *testing.T, in vectorInput) vector {
 	}
 	v.Fingerprint = sas.Fingerprint()
 	v.AcceptSig = hex.EncodeToString(sig)
+	body := acceptBody{V: Version, Type: typeAccept, Epoch: in.epoch, Name: in.mainName}
+	signed, err := acceptSigned(body, pub(mainKey), pub(joinerKey), sas)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.AcceptPre = hex.EncodeToString(id.Framed(sign.ContextJoinAccept, signed))
+	reject, err := EncodeReject(in.reason)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Reason, v.Reject = string(in.reason), string(reject)
+	frame, err := EncodeFrame(hello)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.HelloFrame = hex.EncodeToString(frame)
 	v.Hello, v.Challenge, v.Reveal, v.Accept = string(hello), string(challenge), string(reveal), string(accept)
 	return v
 }
@@ -186,7 +209,7 @@ func TestVectorsEncode(t *testing.T) {
 	for _, in := range vectorInputs() {
 		vs = append(vs, buildVector(t, in))
 	}
-	got, err := json.MarshalIndent(map[string]any{"emojiTable": emojiEntries(), "vectors": vs}, "", "  ")
+	got, err := json.MarshalIndent(map[string]any{"emojiTable": emojiEntries(), "vectors": vs, "badTokens": badTokens(t)}, "", "  ")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,6 +237,7 @@ func TestVectorsDecode(t *testing.T) {
 	var file struct {
 		EmojiTable []emojiEntry `json:"emojiTable"`
 		Vectors    []vector     `json:"vectors"`
+		BadTokens  []badToken   `json:"badTokens"`
 	}
 	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatal(err)
@@ -234,6 +258,12 @@ func TestVectorsDecode(t *testing.T) {
 	for _, v := range file.Vectors {
 		t.Run(v.Name, func(t *testing.T) { checkVector(t, v) })
 	}
+	if len(file.BadTokens) != len(badTokens(t)) {
+		t.Fatal("bad token count")
+	}
+	for _, b := range file.BadTokens {
+		t.Run(b.Name, func(t *testing.T) { checkBadToken(t, b) })
+	}
 }
 
 func checkVector(t *testing.T, v vector) {
@@ -243,9 +273,9 @@ func checkVector(t *testing.T, v vector) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	id := tok.ID()
+	tid := tok.ID()
 	if !bytes.Equal(tok.Main, pub(mainKey)) || !bytes.Equal(tok.Secret[:], unhex(t, v.Secret)) ||
-		tok.Expires != v.Expires || hex.EncodeToString(id[:]) != v.TokenID || len(tok.Hints) != len(v.Hints) {
+		tok.Expires != v.Expires || hex.EncodeToString(tid[:]) != v.TokenID || len(tok.Hints) != len(v.Hints) {
 		t.Fatal("token fields differ from the vector")
 	}
 	for i, h := range parseHints(t, v.Hints) {
@@ -270,7 +300,7 @@ func checkVector(t *testing.T, v vector) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if hex.EncodeToString(h.Commit[:]) != v.Commit || hex.EncodeToString(h.Proof[:]) != v.Proof || h.Name != v.JoinerName || h.TokenID != id {
+	if hex.EncodeToString(h.Commit[:]) != v.Commit || hex.EncodeToString(h.Proof[:]) != v.Proof || h.Name != v.JoinerName || h.TokenID != tid {
 		t.Fatal("hello fields differ from the vector")
 	}
 	challenge, err := m.Hello([]byte(v.Hello), now)
@@ -310,7 +340,27 @@ func checkVector(t *testing.T, v vector) {
 	if err := sign.Verify(pub(mainKey), sign.ContextJoinAccept, signed, unhex(t, v.AcceptSig)); err != nil {
 		t.Fatal(err)
 	}
+	if hex.EncodeToString(id.Framed(sign.ContextJoinAccept, signed)) != v.AcceptPre {
+		t.Fatal("accept preimage differs")
+	}
+	if !ed25519.Verify(pub(mainKey), unhex(t, v.AcceptPre), unhex(t, v.AcceptSig)) {
+		t.Fatal("accept signature does not verify over the preimage")
+	}
 	if acc, err := m.Accept(v.Epoch, v.MainName, now); err != nil || string(acc) != v.Accept {
 		t.Fatalf("main accept: %v", err)
+	}
+	if rej, err := EncodeReject(Reason(v.Reason)); err != nil || string(rej) != v.Reject {
+		t.Fatalf("reject: %v", err)
+	}
+	rm, err := decodeMessage([]byte(v.Reject))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if re, ok := errors.AsType[*RejectError](rm.reject()); !ok || string(re.Reason) != v.Reason {
+		t.Fatal("reject reason differs")
+	}
+	msgBytes, rest, err := DecodeFrame(unhex(t, v.HelloFrame))
+	if err != nil || len(rest) != 0 || string(msgBytes) != v.Hello {
+		t.Fatalf("frame: %v", err)
 	}
 }

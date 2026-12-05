@@ -1,4 +1,161 @@
 {
+  "badTokens": [
+    {
+      "name": "bad check",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa5z6solq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "uppercase",
+      "token": "popcan-join:AE5LZD4YTYMA7TUJIIPYCFI4YHDS4IYOGCNKJTTIRR6WFXOTYGBJJFQ2KL7QXPOGIAVCLZGVVN7W76QAAAAAA2KVXNMAA5Z6SOLA",
+      "error": "ErrToken"
+    },
+    {
+      "name": "uppercase prefix",
+      "token": "POPCAN-JOIN:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa5z6sola",
+      "error": "ErrToken"
+    },
+    {
+      "name": "trailing bytes",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaaafn6gjmk",
+      "error": "ErrToken"
+    },
+    {
+      "name": "trailing text",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa5z6solaa",
+      "error": "ErrToken"
+    },
+    {
+      "name": "padding",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa5z6sola====",
+      "error": "ErrToken"
+    },
+    {
+      "name": "truncated",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa5z6so",
+      "error": "ErrToken"
+    },
+    {
+      "name": "wrong version",
+      "token": "popcan-join:ai5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmabxfq545q",
+      "error": "ErrToken"
+    },
+    {
+      "name": "small-order key",
+      "token": "popcan-join:aeaqaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmabzolnfia",
+      "error": "ErrToken"
+    },
+    {
+      "name": "zero key",
+      "token": "popcan-join:aeaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmabsdrkvmq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "non-canonical key",
+      "token": "popcan-join:ahxp77777777777777777777777777777777777777777777777x7fq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa7no2euq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "zero expiry",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaaaaaaaaaa7viuwnq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "expiry beyond year 9999",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaadv77uigaaafxek2xq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "five hints",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmakawaaabachvcalaaaaqcd2rafqaaaibr5iqcyaaaeba6uibmaaacaupkemb35q6a",
+      "error": "ErrToken"
+    },
+    {
+      "name": "hint count above hints",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmachb7ii4q",
+      "error": "ErrToken"
+    },
+    {
+      "name": "hint kind 0",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacaaaaaaaaaaawygomki",
+      "error": "ErrToken"
+    },
+    {
+      "name": "hint kind 4",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacbaaaaaaaaaaeauz3hq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "loopback IPv4 hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacat7aaaachvc6ppcszq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "loopback IPv6 hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacayaaaaaaaaaaaaaaaaaaaaaaaabd2rgobfodi",
+      "error": "ErrToken"
+    },
+    {
+      "name": "IPv4-mapped IPv6 hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacayaaaaaaaaaaaaaaah777aaaaqkd2rgi4v2q4",
+      "error": "ErrToken"
+    },
+    {
+      "name": "unspecified hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacaqaaaaaahvcs5sbuzq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "broadcast hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacax777776hvcn67a6ki",
+      "error": "ErrToken"
+    },
+    {
+      "name": "multicast hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacaxaaaaachvckodxq5y",
+      "error": "ErrToken"
+    },
+    {
+      "name": "port 0 hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacawaaabacaaac7uw5fy",
+      "error": "ErrToken"
+    },
+    {
+      "name": "http relay hint",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacaiynb2hi4b2f4xxezlmmf4s4zlymfwxa3dffzxgk5a3mrkcm",
+      "error": "ErrToken"
+    },
+    {
+      "name": "relay hint with query",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacai6nb2hi4dthixs64tfnrqxsltfpbqw24dmmuxg4zluf47wcpjr5zjcqaa",
+      "error": "ErrToken"
+    },
+    {
+      "name": "relay hint with dot segment",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacajanb2hi4dthixs64tfnrqxsltfpbqw24dmmuxg4zluf5qs6lrof5rcl74uoq",
+      "error": "ErrToken"
+    },
+    {
+      "name": "relay hint length beyond data",
+      "token": "popcan-join:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmacajinav2vws7",
+      "error": "ErrToken"
+    },
+    {
+      "name": "over-long text",
+      "token": "popcan-join:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "error": "ErrToken"
+    },
+    {
+      "name": "empty body",
+      "token": "popcan-join:",
+      "error": "ErrToken"
+    },
+    {
+      "name": "wrong prefix",
+      "token": "popcan-joim:ae5lzd4ytyma7tujiipycfi4yhds4iyogcnkjttirr6wfxotygbjjfq2kl7qxpogiavclzgvvn7w76qaaaaaa2kvxnmaa5z6sola",
+      "error": "ErrToken"
+    }
+  ],
   "emojiTable": [
     {
       "codePoint": "U+1F436",
@@ -289,10 +446,14 @@
       ],
       "fingerprint": "MA6K-Z3AT",
       "acceptSignature": "5e5c155ea3f44a0e613768a9061faf8751f27c363161683d1a7b342c27bee32d2a59467a88abd61ea5d954fb6adb1abb02e729c5251170f3a76a22a75b90ae03",
+      "acceptPreimage": "706f7063616e2d6a6f696e2d6163636570742d76310a7b2265706f6368223a312c226e616d65223a224c6976696e6720726f6f6d222c2274797065223a22616363657074222c2276223a317d56bfe10d766b5602f54615ca8f87ffc70de52985924a2294fd7495bcf9daa6134e278d8ab0e8938693fccaaa9dcc86822f068250fe4979a8822e1f1a6019a09529ac9ba28d3f8d5a",
       "hello": "{\"commit\":\"ULLLZ1aEWcxzJf8dXog43qAKTRWYjm7CowW9cPTcMAU\",\"name\":\"Basement box\",\"proof\":\"Q0EnI5cXX0aJ3jAHVfSZjtfJPgCTEjrNtHbR2K3mn9Y\",\"token\":\"5Zsgi7pCPnY\",\"type\":\"hello\",\"v\":1}",
       "challenge": "{\"nonce\":\"xUR1brXm6gOXOWQeWKyicMw2M2qoGwr-05wQUJ9wSLM\",\"type\":\"challenge\",\"v\":1}",
       "reveal": "{\"nonce\":\"uH--qg-sMDQVxOV63HH8fWBx87gni_G4txIPEAyyCAA\",\"type\":\"reveal\",\"v\":1}",
-      "accept": "{\"epoch\":1,\"name\":\"Living room\",\"sig\":\"XlwVXqP0Sg5hN2ipBh-vh1HyfDYxYWg9Gns0LCe-4y0qWUZ6iKvWHqXZVPtq2xq7AucpxSURcPOnaiKnW5CuAw\",\"type\":\"accept\",\"v\":1}"
+      "accept": "{\"epoch\":1,\"name\":\"Living room\",\"sig\":\"XlwVXqP0Sg5hN2ipBh-vh1HyfDYxYWg9Gns0LCe-4y0qWUZ6iKvWHqXZVPtq2xq7AucpxSURcPOnaiKnW5CuAw\",\"type\":\"accept\",\"v\":1}",
+      "rejectReason": "declined",
+      "reject": "{\"reason\":\"declined\",\"type\":\"reject\",\"v\":1}",
+      "helloFrame": "000000af7b22636f6d6d6974223a22554c4c4c5a3161455763787a4a663864586f67343371414b545257596a6d37436f775739635054634d4155222c226e616d65223a22426173656d656e7420626f78222c2270726f6f66223a225130456e493563585830614a336a41485666535a6a74664a50674354456a724e74486252324b336d6e3959222c22746f6b656e223a22355a736769377043506e59222c2274797065223a2268656c6c6f222c2276223a317d"
     },
     {
       "name": "four hints",
@@ -330,10 +491,14 @@
       ],
       "fingerprint": "NGAT-66XG",
       "acceptSignature": "723ce37a6a7004c9b6861836ddaf2ee00da8558e225ef26f93153a355de3c385348ae76ed232833bae65ea374d0911badf56dd79c4a41043b870bd1630b48602",
+      "acceptPreimage": "706f7063616e2d6a6f696e2d6163636570742d76310a7b2265706f6368223a34322c226e616d65223a224d61696e203c7365727665723e202620636f222c2274797065223a22616363657074222c2276223a317d2d73061e7fade0fb263c909f01a7ca702913585308e0c9e57aeb435183699c1e37cfb762243904618477d6bc3278872f00d704800330aa021e5083cb2454e1e475d014ac15a31bb0",
       "hello": "{\"commit\":\"mxKjFuJIgFfe-JoR7IlWKOe6Mwcnc8xf4KVHHogkfGI\",\"name\":\"Büro ✓\",\"proof\":\"tGvLD-M3_Cm4akBIDutfvF_sMaLbIAJhQ1lE5idpmjA\",\"token\":\"D1W04H97esc\",\"type\":\"hello\",\"v\":1}",
       "challenge": "{\"nonce\":\"FV-pR1y2Q7qxeeCUyBKdRc8XNDF3cI_jJdJRX85rfY8\",\"type\":\"challenge\",\"v\":1}",
       "reveal": "{\"nonce\":\"0EvUMN60pznuSm1epu8BjOBRMOqA0dJmXKBSD-eWO58\",\"type\":\"reveal\",\"v\":1}",
-      "accept": "{\"epoch\":42,\"name\":\"Main \u003cserver\u003e \u0026 co\",\"sig\":\"cjzjempwBMm2hhg23a8u4A2oVY4iXvJvkxU6NV3jw4U0iudu0jKDO65l6jdNCRG631bdecSkEEO4cL0WMLSGAg\",\"type\":\"accept\",\"v\":1}"
+      "accept": "{\"epoch\":42,\"name\":\"Main \u003cserver\u003e \u0026 co\",\"sig\":\"cjzjempwBMm2hhg23a8u4A2oVY4iXvJvkxU6NV3jw4U0iudu0jKDO65l6jdNCRG631bdecSkEEO4cL0WMLSGAg\",\"type\":\"accept\",\"v\":1}",
+      "rejectReason": "busy",
+      "reject": "{\"reason\":\"busy\",\"type\":\"reject\",\"v\":1}",
+      "helloFrame": "000000ac7b22636f6d6d6974223a226d784b6a46754a49674666652d4a6f5237496c574b4f65364d77636e63387866344b5648486f676b664749222c226e616d65223a2242c3bc726f20e29c93222c2270726f6f66223a227447764c442d4d335f436d34616b42494475746676465f734d614c6249414a6851316c45356964706d6a41222c22746f6b656e223a224431573034483937657363222c2274797065223a2268656c6c6f222c2276223a317d"
     }
   ]
 }
