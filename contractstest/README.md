@@ -8,7 +8,7 @@ import it from production code.
 `RootKey`, `BundleKey` and `CoreKey` are Ed25519 keys derived from fixed public seeds, and `Identity(n)` is a Popcan
 ID from fixed entropy. Anyone can recompute them, so they are worthless outside tests and must never be pinned or
 accepted anywhere real. `Cert` issues a fixture-root certificate valid 2026–2035, `Seal` seals a bundle or state with
-the fixture keys, `Bundle`, `State` and `Batch` build minimal valid documents, `Epoch` is the fixed time
+the fixture keys, `Bundle`, `State` and `Batch` build minimal valid documents, `Provider` and `News(id, tag)` build a hosting provider with names, promo and plan names and a tagged news item, `Epoch` is the fixed time
 (2026-12-05T10:00:00Z) and `BatchRequest` and `SignedGet` build signed requests. `SealExport` seals an export
 with the fixture keys; `ExportRequest` and `ExportRead` build the signed export request and read.
 

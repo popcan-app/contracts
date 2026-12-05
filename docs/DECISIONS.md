@@ -186,3 +186,20 @@ are added to the same document when they exist.
 The maintainer renamed the private portal repository from `cannery` to `portal`. Nothing was deployed yet, so the core
 transport context became `portal-core-v1` and its header `Portal-Signature` in the same change, rather than keeping
 the old name on the wire. `cannery` stays a reserved DNS label next to the new `portal`.
+
+## 14. Hosting names, promo texts and news tags in the bundle (2026-12-05)
+
+The Popcan panel's Hosting and News designs need a provider name, plan names, a promo title and text, and a news
+category filter (popcan docs/QUESTIONS.md 13).
+
+- **Shapes follow the existing per-locale maps.** `ProviderText` gains optional `name` (80 characters, one line, the
+  catalog title cap), `promoTitle` (120, one line, the news title cap) and `promoText` (500, multi-line, the provider
+  description cap). A field set in any locale must be set in English, so a client can always fall back to `en`.
+  `Plan` gains an optional `texts` map of `PlanText{name}` (80, one line, non-empty); when present it needs `en`
+  like every other texts map. The promo code stays a bare `promoCode` on the provider: it is the same in every
+  language.
+- **News tag is a closed list.** `tag` is optional and one of `release`, `image`, `tip`, `product`; anything else is
+  refused by `Validate`, so a panel filter never meets a value it cannot label. Adding a tag is a contracts change.
+- **All optional, one encoding.** Every new field is omitted when empty, so bundles sealed before them open unchanged
+  and their payloads stay byte-identical. `OpenBundle` now also refuses a payload that does not re-encode to the same
+  bytes (field `encoding`), which generalises decision 10's rule for `relays` to every optional field.

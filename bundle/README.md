@@ -33,8 +33,12 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
   series, tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
   kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, an optional
   `preview` asset (a small flat rendering of the can texture for lists, also optional on each variant; absent from
-  the payload when not set, so bundles sealed before it existed open unchanged), tab icon, variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image), `providers`
-  (per-locale description, logo, badges, sort, promo code, referral URL, plans with prices in minor units),
+  the payload when not set, so bundles sealed before it existed open unchanged), tab icon, variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image, and an optional `tag`
+  from the closed list `release`, `image`, `tip`, `product`; any other value is refused), `providers` (per-locale
+  description plus optional `name` (80 characters), `promoTitle` (120) and multi-line `promoText` (500), each of
+  which, once set in any locale, must be set in English; logo, badges, sort, promo code, referral URL, plans with
+  prices in minor units and an optional per-plan `texts` map of `name` (80 characters, English required when the map
+  is present)),
   `support` (amounts in minor units per region and currency, ascending), `flags` (rollout percent and hash-cohort
   ranges), `banner`, `edges`, and `relays`, the relay map of the hosted iroh relay fleet: at most `MaxRelays` (256)
   entries of `url`, `region` (a slug of at most 32 characters) and `qadPort` (1–65535, the UDP port of QUIC address
@@ -43,6 +47,9 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
   absent) are refused. The field is optional: an empty map is omitted from the payload, so bundles sealed before it
   existed open unchanged (`testdata/bundle-without-relays.json`), and `OpenBundle` refuses a payload that spells
   `relays` out as `[]` or `null`, so one bundle has one signed encoding.
+- `OpenBundle` refuses a payload that does not re-encode to the same bytes (field `encoding`): an optional field
+  spelled out empty (`"tag":""`, `"name":""`, `"texts":null`) is dropped on encoding, so it would give one bundle
+  two signed encodings. Bundles sealed before the hosting names, promo texts and news tags existed open unchanged.
 - `PathRedirect(provider, plan)` is the edge's referral redirect path `/r/{provider}/{plan}` for a provider slug and
   plan id; anything that is not a slug is refused (`false`), so the path never carries other segments or a query.
 - Assets are referenced by `sha256` (lower-case hex), `size` (1 byte to 32 MiB) and an `https` URL; consumers must

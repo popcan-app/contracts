@@ -79,6 +79,29 @@ func Bundle(version int64) bundle.Bundle {
 	}
 }
 
+func Provider() bundle.Provider {
+	return bundle.Provider{
+		Slug: "example-cloud", Region: "eu", Sort: 10, PromoCode: "POPCAN10",
+		ReferralURL: "https://cloud.example.test/r/popcan",
+		Texts: map[string]bundle.ProviderText{"en": {
+			Name: "Example Cloud", Description: "ARM servers in Europe.",
+			PromoTitle: "First month free", PromoText: "Use the code at checkout.",
+		}},
+		Plans: []bundle.Plan{{
+			ID: "a2", CPU: 2, RAMMB: 4096, DiskGB: 40, DiskKind: "nvme", TrafficTB: 20, Location: "Example City",
+			PriceMinor: 499, Currency: "EUR", Period: "month", Sort: 1,
+			Texts: map[string]bundle.PlanText{"en": {Name: "ARM 2"}},
+		}},
+	}
+}
+
+func News(newsID, tag string) bundle.News {
+	return bundle.News{
+		ID: newsID, Severity: bundle.SeverityInfo, PublishAt: Epoch().Add(-time.Hour), Tag: tag,
+		Texts: map[string]bundle.NewsText{"en": {Title: "Popcan news", Body: "Something changed."}},
+	}
+}
+
 func State(popID string, revision int64) bundle.State {
 	return bundle.State{
 		V:        bundle.FormatVersion,

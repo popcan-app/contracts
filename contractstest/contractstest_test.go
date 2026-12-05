@@ -249,6 +249,37 @@ func TestBundle(t *testing.T) {
 	}
 }
 
+func TestHostingAndNewsFixtures(t *testing.T) {
+	b := Bundle(7)
+	b.Providers = []bundle.Provider{Provider()}
+	for _, tag := range bundle.NewsTags() {
+		b.News = append(b.News, News("news-"+tag, tag))
+	}
+	b.News = append(b.News, News("news-untagged", ""))
+	if err := b.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := Seal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env, err := bundle.DecodeEnvelope(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := bundle.OpenBundle(Public(RootKey()), env, Epoch())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Providers[0].Texts["en"].Name != "Example Cloud" || got.Providers[0].Plans[0].Texts["en"].Name != "ARM 2" || got.News[0].Tag != bundle.TagRelease {
+		t.Fatalf("fixtures lost fields: %+v", got)
+	}
+	b.News = []bundle.News{News("news-bad", "security")}
+	if err := b.Validate(); err == nil {
+		t.Fatal("unknown news tag accepted")
+	}
+}
+
 func TestState(t *testing.T) {
 	owner, stranger := ident(t, 1), ident(t, 2)
 	e := NewEdge(Config{})

@@ -198,6 +198,9 @@ func OpenBundle(root ed25519.PublicKey, e Envelope, now time.Time) (Bundle, erro
 			return Bundle{}, invalid("relays")
 		}
 	}
+	if again, err := Marshal(b); err != nil || !bytes.Equal(again, payload) {
+		return Bundle{}, invalid("encoding")
+	}
 	return b, nil
 }
 

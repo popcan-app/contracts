@@ -171,6 +171,7 @@
       "pinned": true,
       "publishAt": "2026-12-05T09:00:00Z",
       "severity": "info",
+      "tag": "release",
       "texts": {
         "en": {
           "body": "Faster screens.\nNew cans.",
@@ -204,6 +205,14 @@
           "priceMinor": 499,
           "ramMb": 4096,
           "sort": 1,
+          "texts": {
+            "en": {
+              "name": "ARM 2"
+            },
+            "pt-BR": {
+              "name": "ARM 2 núcleos"
+            }
+          },
           "trafficTb": 20
         }
       ],
@@ -214,7 +223,14 @@
       "sort": 10,
       "texts": {
         "en": {
-          "description": "ARM servers in Europe."
+          "description": "ARM servers in Europe.",
+          "name": "Example Cloud",
+          "promoText": "Use the code at checkout.\nNew accounts only.",
+          "promoTitle": "First month free"
+        },
+        "pt-BR": {
+          "description": "Servidores ARM na Europa.",
+          "name": "Example Nuvem"
         }
       }
     }

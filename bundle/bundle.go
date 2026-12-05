@@ -134,6 +134,7 @@ type News struct {
 	PublishAt time.Time           `json:"publishAt"`
 	ExpiresAt time.Time           `json:"expiresAt,omitzero"`
 	Pinned    bool                `json:"pinned,omitempty"`
+	Tag       string              `json:"tag,omitempty"`
 	Audience  Audience            `json:"audience,omitzero"`
 	Texts     map[string]NewsText `json:"texts"`
 	Image     *Asset              `json:"image,omitempty"`
@@ -155,6 +156,15 @@ const (
 	SeverityCritical = "critical"
 )
 
+const (
+	TagRelease = "release"
+	TagImage   = "image"
+	TagTip     = "tip"
+	TagProduct = "product"
+)
+
+func NewsTags() []string { return []string{TagRelease, TagImage, TagTip, TagProduct} }
+
 type Provider struct {
 	Slug        string                  `json:"slug"`
 	Region      string                  `json:"region"`
@@ -168,22 +178,30 @@ type Provider struct {
 }
 
 type ProviderText struct {
+	Name        string `json:"name,omitempty"`
 	Description string `json:"description"`
+	PromoTitle  string `json:"promoTitle,omitempty"`
+	PromoText   string `json:"promoText,omitempty"`
 }
 
 type Plan struct {
-	ID         string   `json:"id"`
-	CPU        int      `json:"cpu"`
-	RAMMB      int      `json:"ramMb"`
-	DiskGB     int      `json:"diskGb"`
-	DiskKind   string   `json:"diskKind"`
-	TrafficTB  int      `json:"trafficTb"`
-	Location   string   `json:"location"`
-	PriceMinor int64    `json:"priceMinor"`
-	Currency   string   `json:"currency"`
-	Period     string   `json:"period"`
-	Sort       int      `json:"sort"`
-	Badges     []string `json:"badges,omitempty"`
+	ID         string              `json:"id"`
+	CPU        int                 `json:"cpu"`
+	RAMMB      int                 `json:"ramMb"`
+	DiskGB     int                 `json:"diskGb"`
+	DiskKind   string              `json:"diskKind"`
+	TrafficTB  int                 `json:"trafficTb"`
+	Location   string              `json:"location"`
+	PriceMinor int64               `json:"priceMinor"`
+	Currency   string              `json:"currency"`
+	Period     string              `json:"period"`
+	Sort       int                 `json:"sort"`
+	Badges     []string            `json:"badges,omitempty"`
+	Texts      map[string]PlanText `json:"texts,omitempty"`
+}
+
+type PlanText struct {
+	Name string `json:"name"`
 }
 
 type Support struct {
@@ -469,6 +487,8 @@ func (n News) validate() error {
 		return invalid("news.expiresAt")
 	case len(n.Audience.Channels) > 8 || !printableOK(n.Audience.MinVersion, maxVersion):
 		return invalid("news.audience")
+	case n.Tag != "" && !slices.Contains(NewsTags(), n.Tag):
+		return invalid("news.tag")
 	}
 	for _, c := range n.Audience.Channels {
 		if !slugOK(c) {
@@ -510,8 +530,22 @@ func (p Provider) validate() error {
 			return err
 		}
 	}
-	if err := texts(p.Texts, "providers.texts", func(t ProviderText) bool { return textOK(t.Description, 500, true) }); err != nil {
+	if err := texts(p.Texts, "providers.texts", func(t ProviderText) bool {
+		return textOK(t.Name, 80, false) && textOK(t.Description, 500, true) &&
+			textOK(t.PromoTitle, 120, false) && textOK(t.PromoText, 500, true)
+	}); err != nil {
 		return err
+	}
+	en := p.Texts["en"]
+	for _, t := range p.Texts {
+		switch {
+		case t.Name != "" && en.Name == "":
+			return invalid("providers.texts.en.name")
+		case t.PromoTitle != "" && en.PromoTitle == "":
+			return invalid("providers.texts.en.promoTitle")
+		case t.PromoText != "" && en.PromoText == "":
+			return invalid("providers.texts.en.promoText")
+		}
 	}
 	ids := map[string]bool{}
 	for _, pl := range p.Plans {
@@ -554,7 +588,10 @@ func (pl Plan) validate() error {
 			return invalid("providers.plans.badges")
 		}
 	}
-	return nil
+	if pl.Texts == nil {
+		return nil
+	}
+	return texts(pl.Texts, "providers.plans.texts", func(t PlanText) bool { return t.Name != "" && textOK(t.Name, 80, false) })
 }
 
 func (s Support) validate() error {

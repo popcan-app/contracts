@@ -98,7 +98,7 @@ func sampleBundle() Bundle {
 			TabIcon:    "m12 2 l3 6 l-6 0 z",
 		}},
 		News: []News{{
-			ID: "release-0-8", Severity: SeverityInfo, PublishAt: now.Add(-time.Hour), ExpiresAt: now.AddDate(0, 1, 0), Pinned: true,
+			ID: "release-0-8", Severity: SeverityInfo, PublishAt: now.Add(-time.Hour), ExpiresAt: now.AddDate(0, 1, 0), Pinned: true, Tag: TagRelease,
 			Audience: Audience{Channels: []string{"stable", "beta"}, MinVersion: "0.6.0"},
 			Texts:    map[string]NewsText{"en": {Title: "Popcan 0.8", Body: "Faster screens.\nNew cans."}},
 			Image:    &logo,
@@ -106,10 +106,14 @@ func sampleBundle() Bundle {
 		Providers: []Provider{{
 			Slug: "example-cloud", Region: "eu", Sort: 10, Logo: &logo, Badges: []string{"arm64"},
 			PromoCode: "POPCAN10", ReferralURL: "https://cloud.example.com/r/popcan",
-			Texts: map[string]ProviderText{"en": {Description: "ARM servers in Europe."}},
+			Texts: map[string]ProviderText{
+				"en":    {Name: "Example Cloud", Description: "ARM servers in Europe.", PromoTitle: "First month free", PromoText: "Use the code at checkout.\nNew accounts only."},
+				"pt-BR": {Name: "Example Nuvem", Description: "Servidores ARM na Europa."},
+			},
 			Plans: []Plan{{
 				ID: "a2", CPU: 2, RAMMB: 4096, DiskGB: 40, DiskKind: "nvme", TrafficTB: 20, Location: "Example City",
 				PriceMinor: 499, Currency: "EUR", Period: "month", Sort: 1, Badges: []string{"best-value"},
+				Texts: map[string]PlanText{"en": {Name: "ARM 2"}, "pt-BR": {Name: "ARM 2 núcleos"}},
 			}},
 		}},
 		Support: Support{SiteURL: "https://pay.example.test", Regions: []SupportRegion{
@@ -258,6 +262,9 @@ func TestOpenBundleWithoutRelays(t *testing.T) {
 	want := sampleBundle()
 	want.Relays = nil
 	want.Catalog[0].Preview, want.Catalog[0].Variants[1].Preview = nil, nil
+	want.News[0].Tag = ""
+	want.Providers[0].Texts = map[string]ProviderText{"en": {Description: "ARM servers in Europe."}}
+	want.Providers[0].Plans[0].Texts = nil
 	if !reflect.DeepEqual(b, want) {
 		t.Fatalf("bundle without relays decodes to %+v", b)
 	}
@@ -295,6 +302,54 @@ func TestOpenBundleRefusesExplicitEmptyRelays(t *testing.T) {
 			t.Fatalf("relays %s: %v", v, err)
 		}
 	}
+}
+
+func TestOpenBundleRefusesSpelledOutEmptyFields(t *testing.T) {
+	b := sampleBundle()
+	b.News[0].Tag = ""
+	b.Providers[0].Texts = map[string]ProviderText{"en": {Description: "ARM servers in Europe."}}
+	b.Providers[0].Plans[0].Texts = nil
+	payload, err := Marshal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := cert(t, rootKey, bundleKey, PurposeBundle)
+	if _, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, payload), now); err != nil {
+		t.Fatal(err)
+	}
+	for name, edit := range map[string]func(m map[string]any){
+		"empty tag": func(m map[string]any) { field(m, "news", "tag", "") },
+		"empty name": func(m map[string]any) {
+			field(m, "providers", "texts", map[string]any{"en": map[string]any{"description": "ARM servers in Europe.", "name": ""}})
+		},
+		"empty promo": func(m map[string]any) {
+			field(m, "providers", "texts", map[string]any{"en": map[string]any{"description": "ARM servers in Europe.", "promoText": "", "promoTitle": ""}})
+		},
+		"null plan texts": func(m map[string]any) {
+			p := m["providers"].([]any)[0].(map[string]any)
+			p["plans"].([]any)[0].(map[string]any)["texts"] = nil
+		},
+	} {
+		var m map[string]any
+		if err := json.Unmarshal(payload, &m); err != nil {
+			t.Fatal(err)
+		}
+		edit(m)
+		raw, _ := json.Marshal(m)
+		bad, err := Canonical(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, bad), now)
+		var fe *FieldError
+		if !errors.As(err, &fe) || fe.Field != "encoding" {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+}
+
+func field(m map[string]any, list, key string, v any) {
+	m[list].([]any)[0].(map[string]any)[key] = v
 }
 
 func signedWith(t *testing.T, key ed25519.PrivateKey, c Certificate, kind Kind, payload []byte) Envelope {
@@ -603,6 +658,55 @@ func TestBundleValidate(t *testing.T) {
 			b.News[0].Texts["en"] = NewsText{Title: "x", Body: strings.Repeat("a", 4001)}
 		}, "news.texts"},
 		{"duplicate news", func(b *Bundle) { b.News = append(b.News, b.News[0]) }, "news.id"},
+		{"news without tag", func(b *Bundle) { b.News[0].Tag = "" }, ""},
+		{"news tag image", func(b *Bundle) { b.News[0].Tag = TagImage }, ""},
+		{"news tag tip", func(b *Bundle) { b.News[0].Tag = TagTip }, ""},
+		{"news tag product", func(b *Bundle) { b.News[0].Tag = TagProduct }, ""},
+		{"news unknown tag", func(b *Bundle) { b.News[0].Tag = "security" }, "news.tag"},
+		{"news upper-case tag", func(b *Bundle) { b.News[0].Tag = "Release" }, "news.tag"},
+		{"news tag with bidi", func(b *Bundle) { b.News[0].Tag = "release\u202e" }, "news.tag"},
+		{"news giant tag", func(b *Bundle) { b.News[0].Tag = strings.Repeat("release", 1<<12) }, "news.tag"},
+		{"provider without new texts", func(b *Bundle) {
+			b.Providers[0].Texts = map[string]ProviderText{"en": {Description: "ARM servers in Europe."}}
+		}, ""},
+		{"provider name with bidi", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "Cloud\u202egnp.exe" }) }, "providers.texts"},
+		{"provider name with isolate", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "\u2067Cloud" }) }, "providers.texts"},
+		{"provider name with control", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "a\x07b" }) }, "providers.texts"},
+		{"provider name with newline", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "a\nb" }) }, "providers.texts"},
+		{"provider name too long", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = strings.Repeat("é", 81) }) }, "providers.texts"},
+		{"provider name at cap", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = strings.Repeat("é", 80) }) }, ""},
+		{"provider name invalid utf8", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "\xff" }) }, "providers.texts"},
+		{"promo title with newline", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoTitle = "a\nb" }) }, "providers.texts"},
+		{"promo title too long", func(b *Bundle) {
+			setProviderText(b, "en", func(t *ProviderText) { t.PromoTitle = strings.Repeat("a", 121) })
+		}, "providers.texts"},
+		{"promo text giant", func(b *Bundle) {
+			setProviderText(b, "en", func(t *ProviderText) { t.PromoText = strings.Repeat("a", 1<<20) })
+		}, "providers.texts"},
+		{"promo text with bidi", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "\u200fcode" }) }, "providers.texts"},
+		{"promo text with tab", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "a\tb" }) }, "providers.texts"},
+		{"provider name only in another locale", func(b *Bundle) { setProviderText(b, "en", func(t *ProviderText) { t.Name = "" }) }, "providers.texts.en.name"},
+		{"promo title only in another locale", func(b *Bundle) {
+			setProviderText(b, "en", func(t *ProviderText) { t.PromoTitle = "" })
+			setProviderText(b, "pt-BR", func(t *ProviderText) { t.PromoTitle = "Primeiro mês grátis" })
+		}, "providers.texts.en.promoTitle"},
+		{"promo text only in another locale", func(b *Bundle) {
+			setProviderText(b, "en", func(t *ProviderText) { t.PromoText = "" })
+			setProviderText(b, "pt-BR", func(t *ProviderText) { t.PromoText = "Use o código." })
+		}, "providers.texts.en.promoText"},
+		{"plan without texts", func(b *Bundle) { b.Providers[0].Plans[0].Texts = nil }, ""},
+		{"plan empty texts", func(b *Bundle) { b.Providers[0].Plans[0].Texts = map[string]PlanText{} }, "providers.plans.texts"},
+		{"plan texts without english", func(b *Bundle) { b.Providers[0].Plans[0].Texts = map[string]PlanText{"de": {Name: "ARM 2"}} }, "providers.plans.texts.en"},
+		{"plan empty name", func(b *Bundle) { b.Providers[0].Plans[0].Texts["pt-BR"] = PlanText{} }, "providers.plans.texts"},
+		{"plan name with bidi", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: "ARM\u202d2"} }, "providers.plans.texts"},
+		{"plan name with control", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: "ARM\x1b[31m"} }, "providers.plans.texts"},
+		{"plan name too long", func(b *Bundle) { b.Providers[0].Plans[0].Texts["en"] = PlanText{Name: strings.Repeat("a", 81)} }, "providers.plans.texts"},
+		{"plan bad locale", func(b *Bundle) { b.Providers[0].Plans[0].Texts["EN_us"] = PlanText{Name: "x"} }, "providers.plans.texts"},
+		{"plan too many locales", func(b *Bundle) {
+			for i := range MaxLocales {
+				b.Providers[0].Plans[0].Texts["x"+string(rune('a'+i/26))+string(rune('a'+i%26))] = PlanText{Name: "x"}
+			}
+		}, "providers.plans.texts"},
 		{"provider referral over http", func(b *Bundle) { b.Providers[0].ReferralURL = "http://cloud.example.com" }, "providers.referralUrl"},
 		{"provider promo with space", func(b *Bundle) { b.Providers[0].PromoCode = "A B" }, "providers.promoCode"},
 		{"plan currency", func(b *Bundle) { b.Providers[0].Plans[0].Currency = "eur" }, "providers.plans.currency"},
@@ -827,6 +931,12 @@ func FuzzDecodeEnvelope(f *testing.F) {
 	})
 }
 
+func setProviderText(b *Bundle, locale string, edit func(*ProviderText)) {
+	t := b.Providers[0].Texts[locale]
+	edit(&t)
+	b.Providers[0].Texts[locale] = t
+}
+
 func FuzzOpenPayload(f *testing.F) {
 	c := cert(f, rootKey, bundleKey, PurposeBundle)
 	b, _ := Marshal(sampleBundle())
@@ -838,6 +948,9 @@ func FuzzOpenPayload(f *testing.F) {
 	noPreview.Catalog[0].Preview, noPreview.Catalog[0].Variants[1].Preview = nil, nil
 	np, _ := Marshal(noPreview)
 	f.Add(np, false)
+	f.Add(bytes.Replace(b, []byte(`"tag":"release"`), []byte(`"tag":"security"`), 1), false)
+	f.Add(bytes.Replace(b, []byte(`"name":"Example Cloud"`), []byte(`"name":"\u202eduolC"`), 1), false)
+	f.Add(bytes.Replace(b, []byte(`"sort":1,"texts":{`), []byte(`"sort":1,"texts":{"de":{"name":""},`), 1), false)
 	f.Fuzz(func(t *testing.T, payload []byte, state bool) {
 		kind := KindBundle
 		if state {
