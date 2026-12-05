@@ -69,6 +69,8 @@ func asset(path string) Asset {
 func sampleBundle() Bundle {
 	lettering := asset(hashA + "-lettering.webp")
 	logo := asset(hashA + "-logo.webp")
+	preview := asset(hashA + "-preview.webp")
+	nightPreview := asset(hashA + "-night-preview.webp")
 	return Bundle{
 		V: FormatVersion, Version: 18, Channel: "stable", IssuedAt: now, MinVersion: "0.7.0",
 		Catalog: []Achievement{{
@@ -81,10 +83,11 @@ func sampleBundle() Bundle {
 			Colors:           Colors{Base: "#1d3557", Ink: "#f1faee", Tab: TabMetal, Accent: "#e63946"},
 			CanTexture:       asset(hashA + ".webp"),
 			LetteringTexture: &lettering,
+			Preview:          &preview,
 			TabIcon:          "M4 4h16v16H4z",
 			Variants: []Variant{
 				{Name: "classic", CanTexture: asset(hashA + ".webp"), OffsetU: 0, Crop: Rect{W: 4096, H: 3072}, Default: true},
-				{Name: "night", CanTexture: asset(hashA + "-night.webp"), OffsetU: 2500, Crop: Rect{X: 10, Y: 20, W: 2048, H: 1536}},
+				{Name: "night", CanTexture: asset(hashA + "-night.webp"), Preview: &nightPreview, OffsetU: 2500, Crop: Rect{X: 10, Y: 20, W: 2048, H: 1536}},
 			},
 		}, {
 			Slug: "community.supporter", Version: 1, Category: "community", Hidden: true,
@@ -254,6 +257,7 @@ func TestOpenBundleWithoutRelays(t *testing.T) {
 	}
 	want := sampleBundle()
 	want.Relays = nil
+	want.Catalog[0].Preview, want.Catalog[0].Variants[1].Preview = nil, nil
 	if !reflect.DeepEqual(b, want) {
 		t.Fatalf("bundle without relays decodes to %+v", b)
 	}
@@ -584,6 +588,9 @@ func TestBundleValidate(t *testing.T) {
 		{"huge asset", func(b *Bundle) { b.Catalog[0].CanTexture.Size = MaxAssetBytes + 1 }, "catalog.canTexture"},
 		{"empty asset", func(b *Bundle) { b.Catalog[0].CanTexture.Size = 0 }, "catalog.canTexture"},
 		{"bad lettering", func(b *Bundle) { b.Catalog[0].LetteringTexture.SHA256 = "x" }, "catalog.letteringTexture"},
+		{"bad preview", func(b *Bundle) { b.Catalog[0].Preview.URL = "http://assets.example.test/p.webp" }, "catalog.preview"},
+		{"empty preview", func(b *Bundle) { b.Catalog[0].Preview.Size = 0 }, "catalog.preview"},
+		{"bad variant preview", func(b *Bundle) { b.Catalog[0].Variants[1].Preview.SHA256 = "x" }, "catalog.variants.preview"},
 		{"two defaults", func(b *Bundle) { b.Catalog[0].Variants[1].Default = true }, "catalog.variants.default"},
 		{"no default", func(b *Bundle) { b.Catalog[0].Variants[0].Default = false }, "catalog.variants.default"},
 		{"duplicate variant", func(b *Bundle) { b.Catalog[0].Variants[1].Name = "classic" }, "catalog.variants.name"},
@@ -799,7 +806,7 @@ func TestFlagEnabled(t *testing.T) {
 }
 
 func FuzzDecodeEnvelope(f *testing.F) {
-	for _, name := range []string{"bundle.golden.json", "state.golden.json"} {
+	for _, name := range []string{"bundle.golden.json", "state.golden.json", "bundle-without-relays.json"} {
 		raw, err := os.ReadFile(filepath.Join("testdata", name))
 		if err != nil {
 			f.Fatal(err)
@@ -827,6 +834,10 @@ func FuzzOpenPayload(f *testing.F) {
 	f.Add(b, false)
 	f.Add(s, true)
 	f.Add([]byte(`{"v":1}`), false)
+	noPreview := sampleBundle()
+	noPreview.Catalog[0].Preview, noPreview.Catalog[0].Variants[1].Preview = nil, nil
+	np, _ := Marshal(noPreview)
+	f.Add(np, false)
 	f.Fuzz(func(t *testing.T, payload []byte, state bool) {
 		kind := KindBundle
 		if state {

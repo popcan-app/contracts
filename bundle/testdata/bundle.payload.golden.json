@@ -28,6 +28,11 @@
         "size": 48213,
         "url": "https://assets.example.test/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08-lettering.webp"
       },
+      "preview": {
+        "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "size": 48213,
+        "url": "https://assets.example.test/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08-preview.webp"
+      },
       "rule": {
         "kind": "sum",
         "metric": "screen.rotations",
@@ -78,7 +83,12 @@
             "y": 20
           },
           "name": "night",
-          "offsetU": 2500
+          "offsetU": 2500,
+          "preview": {
+            "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+            "size": 48213,
+            "url": "https://assets.example.test/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08-night-preview.webp"
+          }
         }
       ],
       "version": 3

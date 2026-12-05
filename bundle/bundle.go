@@ -66,6 +66,7 @@ type Achievement struct {
 	Colors           Colors          `json:"colors"`
 	CanTexture       Asset           `json:"canTexture"`
 	LetteringTexture *Asset          `json:"letteringTexture,omitempty"`
+	Preview          *Asset          `json:"preview,omitempty"`
 	TabIcon          string          `json:"tabIcon"`
 	Variants         []Variant       `json:"variants,omitempty"`
 }
@@ -107,6 +108,7 @@ type Colors struct {
 type Variant struct {
 	Name       string `json:"name"`
 	CanTexture Asset  `json:"canTexture"`
+	Preview    *Asset `json:"preview,omitempty"`
 	OffsetU    int    `json:"offsetU"`
 	Crop       Rect   `json:"crop"`
 	Default    bool   `json:"default,omitempty"`
@@ -402,6 +404,11 @@ func (a Achievement) validate() error {
 			return err
 		}
 	}
+	if a.Preview != nil {
+		if err := a.Preview.validate("catalog.preview"); err != nil {
+			return err
+		}
+	}
 	names := map[string]bool{}
 	defaults := 0
 	for _, v := range a.Variants {
@@ -420,6 +427,11 @@ func (a Achievement) validate() error {
 		}
 		if err := v.CanTexture.validate("catalog.variants.canTexture"); err != nil {
 			return err
+		}
+		if v.Preview != nil {
+			if err := v.Preview.validate("catalog.variants.preview"); err != nil {
+				return err
+			}
 		}
 	}
 	if len(a.Variants) > 0 && defaults != 1 {
