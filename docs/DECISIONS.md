@@ -173,3 +173,10 @@ Taken without the maintainer while building the portal's export results (portal 
   file byte-exact.
 - **A context for the read.** `GET /v2/ids/{id}/export` is signed under `popcan-export-read-v1` with the new
   `sign.SignRequestAs`/`VerifyRequestAs`, so a captured batch or state read cannot be replayed as an export read.
+
+## 12. The popcan-link command line and control socket are frozen in docs/LINK.md (2026-12-05)
+
+The portal's relay interop test runs a real iroh helper, and the Popcan server builds that helper. Freezing the part
+both sides touch (flags, key and ticket files, the `STATUS` answer) in contracts lets each side build without waiting
+for the other. The Popcan repository owns the binary; connection requests over the socket are left to its design and
+are added to the same document when they exist.
