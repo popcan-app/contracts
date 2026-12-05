@@ -102,24 +102,3 @@ func TestSignClaimRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 }
-
-func TestClaimAnswer(t *testing.T) {
-	raw, err := EncodeClaimAnswer(ClaimAnswer{Name: "k7f3q7abcd", State: NameActive})
-	if err != nil || string(raw) != `{"name":"k7f3q7abcd","state":"active"}` {
-		t.Fatalf("%s %v", raw, err)
-	}
-	if a, err := DecodeClaimAnswer(raw); err != nil || a.State != NameActive {
-		t.Fatal(err)
-	}
-	for _, bad := range []string{
-		`{"name":"k7f3q7abcd","state":"gone"}`,
-		`{"name":"www","state":"active"}`,
-		`{"state":"active","name":"k7f3q7abcd"}`,
-		`{"name":"k7f3q7abcd","state":"active","x":1}`,
-		`{"name":"k7f3q7abcd"}`,
-	} {
-		if _, err := DecodeClaimAnswer([]byte(bad)); err == nil {
-			t.Fatalf("%s accepted", bad)
-		}
-	}
-}

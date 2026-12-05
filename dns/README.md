@@ -42,8 +42,9 @@ stored bodies without a clock.
 
 - **Claim**, `POST /v2/dns/claims` (`PathClaims`): `{dnsKey, name?, voucher?, time, sig, v}`, signed by the key it
   names (`SignClaim`, `VerifyClaim`). `name` and `voucher` come together or not at all; the voucher is opaque
-  base64url-alphabet text of 16–512 characters. The answer is `{name, state}` (`ClaimAnswer`, state `active`,
-  `pending`, `held` or `parked`), unsigned, strictly decoded.
+  base64url-alphabet text of 16–512 characters. The edge answers `202` with a JSON array of the key's status
+  envelopes (below; `[]` until the core assigned a name, so an instance learns its generated name by claiming again),
+  or `200` with that array when the key already holds a generated name.
 - **Update**, `PUT /v2/dns/records` (`PathRecords`): `{name, seq, time, mode, a?, aaaa?, txt?, sig, v}`
   (`SignUpdate`, `DecodeUpdate` for the shape before the registry lookup, `VerifyUpdate(body, key)`).
   - `mode` is `off`, `cert` or `ddns`. `off` carries no record lists at all; `cert` no addresses (absent or empty).
@@ -54,6 +55,7 @@ stored bodies without a clock.
     each a 43-character strict base64url SHA-256 digest (the ACME DNS-01 value).
   - `seq` is 1 to 2^53−1. `Accept(prev, next)` refuses an update not newer than the last one seen (`ErrReplay`).
   - A keepalive is an update with no record lists (`Keepalive()`).
+  - An accepted update is answered `202` with the name's status envelope as the body (empty before the core pushed one).
 
 ## Public unicast
 
@@ -103,6 +105,22 @@ with state `pending`, `published` or `withdrawn`. `published` carries no reason 
 names one of `Reasons()`. Outside `ddns` every address is withdrawn. At most 2 addresses per family, strictly
 ascending. `EncodeStatus`, `DecodeStatus` (strict, canonical).
 
+## Status envelopes
+
+The per-name status reaches only the key holder, inside the claim and update answers. It is the registry's
+`dns-status` document: canonical JSON
+
+    {"cert":{"payload":<b64>,"signature":<b64>},"kind":"dns-status","payload":<b64>,"signature":<b64>,"v":1}
+
+where `cert` is the bundle key's root certificate (purpose `bundle`, the one bundles carry) and `signature` is Ed25519
+by the bundle key over `id.Framed("popcan-dns-registry-v1", kind + "\n" + payload)` (`ContextRegistry`). The payload is
+`StatusDoc{v, key, name, revision, issuedAt, released?, status?}`: exactly one of `released` and `status` (a `Status`
+for the same name). `OpenStatus(raw, root, now)` checks size (`MaxStatusEnvelope`, 8 KiB), the strict canonical
+envelope, version, kind, certificate chain, purpose and validity at `now`, signature, then the payload strictly;
+`SealStatus(key, cert, doc)` is the core's side. `SplitStatusList` reads a claim answer: at most `MaxStatusList` (2)
+objects. A reader must still check that `key` is its own DNS key and keep the highest `revision` per name. The portal's
+`internal/dnsreg` seals the same bytes (its tests open them with `OpenStatus`).
+
 ## Guarantees
 
 - The probe and update contexts share no prefix, and the fixed binary probe message never parses as a claim or an
@@ -110,7 +128,9 @@ ascending. `EncodeStatus`, `DecodeStatus` (strict, canonical).
 - A claim verifies only under the key it names; an update only under the key the caller looks up for its name; a
   claim signature never verifies as an update.
 - Errors are the sentinels in `errors.go` and carry no content (SEC-3).
-- `testdata/vectors.json` pins every format (`go test ./dns -update` rewrites it; a diff is a wire change).
-- Hostile input never panics: `FuzzVerifyClaim`, `FuzzDecodeUpdate`, `FuzzDecodeClaimAnswer`, `FuzzDecodeProbeReply`,
+- The registry context shares no prefix with any `sign` context, and an update signature never opens a status
+  (`TestRegistrySignaturesNeverCross`).
+- `testdata/vectors.json` and `testdata/status-envelopes.json` pin every format (`go test ./dns -update` rewrites it; a diff is a wire change).
+- Hostile input never panics: `FuzzVerifyClaim`, `FuzzDecodeUpdate`, `FuzzOpenStatus`, `FuzzSplitStatusList`, `FuzzDecodeProbeReply`,
   `FuzzParseProbeMessage`, `FuzzParseProbeQuery`, `FuzzDecodeStatus`, `FuzzNames`, `FuzzNameFromHost`, `FuzzParseKeyAndNonce`,
   `FuzzPublic`; every accepted input re-encodes to the same bytes.

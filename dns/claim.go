@@ -33,11 +33,6 @@ type Claim struct {
 	Sig     string    `json:"sig,omitempty"`
 }
 
-type ClaimAnswer struct {
-	Name  string    `json:"name"`
-	State NameState `json:"state"`
-}
-
 func SignClaim(priv ed25519.PrivateKey, c Claim) ([]byte, error) {
 	pub, err := publicOf(priv)
 	if err != nil {
@@ -105,37 +100,6 @@ func (c Claim) validate() error {
 		if len(c.Voucher) < MinVoucher || len(c.Voucher) > MaxVoucher || !urlSafe(c.Voucher) {
 			return ErrMalformed
 		}
-	}
-	return nil
-}
-
-func EncodeClaimAnswer(a ClaimAnswer) ([]byte, error) {
-	if err := a.validate(); err != nil {
-		return nil, err
-	}
-	return encode(a)
-}
-
-func DecodeClaimAnswer(raw []byte) (ClaimAnswer, error) {
-	var a ClaimAnswer
-	if err := decodeCanonical(raw, MaxBody, &a); err != nil {
-		return ClaimAnswer{}, err
-	}
-	if err := a.validate(); err != nil {
-		return ClaimAnswer{}, err
-	}
-	if err := sameEncoding(raw, a); err != nil {
-		return ClaimAnswer{}, err
-	}
-	return a, nil
-}
-
-func (a ClaimAnswer) validate() error {
-	if err := CheckName(a.Name); err != nil {
-		return err
-	}
-	if !nameStateOK(a.State) {
-		return ErrMalformed
 	}
 	return nil
 }

@@ -40,6 +40,20 @@ with the fixture keys; `ExportRequest` and `ExportRead` build the signed export 
   no longer verifies at the edge's time (it expired). Answers are `Cache-Control: no-store`.
 - `GET /r/{provider}/{plan}` (`bundle.PathRedirect`) redirects (302, `Referrer-Policy: no-referrer`, no cookie) to the `https` URL set with
   `SetReferral` (other schemes are ignored); a `GET` is recorded in `Clicks()`, a `HEAD` is not; 404 otherwise.
+- DNS (`contracts/dns`): `POST /v2/dns/claims` (size, `VerifyClaim`, 10-minute clock; the first generated-name claim of
+  a key assigns a deterministic generated name and answers `202 []`, later ones `200` with the key's status envelopes
+  sealed by the fixture bundle key; a chosen name needs a voucher added with `AddDNSVoucher`, used once),
+  `PUT /v2/dns/records` (size, `DecodeUpdate` (422 for a non-public address), clock, the name's key (401 for an
+  unknown name or another key), `Accept` (409 replay), then `202` with the status envelope; absent families stay,
+  empty ones are removed, `cert` and `off` drop addresses, `off` drops TXT, an undeclared address loses its
+  verification), and the echo endpoints `GET /` for Host `ip4.cans.page` and `ip6.cans.page` (the address set with
+  `SetDNSEcho`, else the caller's; `421` for the other family, 404 for other hosts). `ProbeDNS(ctx, name, addr, dial,
+  roots)` probes like an edge: only a declared public address, the dial gets `<addr>:443`, TLS with SNI
+  `<name>.cans.page` verified against `roots` at the edge's clock, no redirects, a 4 KiB `application/json` reply
+  checked with `VerifyProbe` under a fresh nonce and `EdgeID()`; it returns `verified` (the address is then published
+  while the name is active), `unreachable`, `misconfigured` or `wrong-answer`. `DNSName`, `LookupTXT`, `DNSClaims`,
+  `DNSUpdates` show what was stored; `SetDNSState` changes a name's state and `RefuseDNS(n)` answers the next `n` DNS
+  writes `503` with `Retry-After: 60`.
 - Failure knobs: `FailNext(kind, retryAfter, n)` refuses the next `n` writes (batches, merges, deletes, exports) and
   `FailNextRead(kind, retryAfter, n)` the next `n` reads (bundle, state, export, redirect), each with the error body
   and, when `retryAfter` is set, `Retry-After` (for example 429 or 503).

@@ -44,19 +44,6 @@ func FuzzDecodeUpdate(f *testing.F) {
 	})
 }
 
-func FuzzDecodeClaimAnswer(f *testing.F) {
-	f.Add([]byte(`{"name":"k7f3q7abcd","state":"active"}`))
-	f.Fuzz(func(t *testing.T, b []byte) {
-		a, err := DecodeClaimAnswer(b)
-		if err != nil {
-			return
-		}
-		if again, err := EncodeClaimAnswer(a); err != nil || !bytes.Equal(again, b) {
-			t.Fatal("accepted answer does not round-trip")
-		}
-	})
-}
-
 func FuzzDecodeProbeReply(f *testing.F) {
 	f.Add(mustProbe(f, dnsKey, probe()))
 	f.Add([]byte(`{"sig":"","v":1}`))

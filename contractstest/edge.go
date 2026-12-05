@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/popcan-app/contracts/bundle"
+	"github.com/popcan-app/contracts/dns"
 	"github.com/popcan-app/contracts/id"
 	"github.com/popcan-app/contracts/ingest"
 	"github.com/popcan-app/contracts/sign"
@@ -65,6 +66,7 @@ type Edge struct {
 	reads         map[string]bool
 	referrals     map[referralKey]string
 	clicks        []Click
+	dns           *dnsState
 }
 
 func NewEdge(cfg Config) *Edge {
@@ -79,6 +81,7 @@ func NewEdge(cfg Config) *Edge {
 		exports:    map[string][]byte{},
 		reads:      map[string]bool{},
 		referrals:  map[referralKey]string{},
+		dns:        newDNSState(),
 	}
 	if e.now == nil {
 		e.now = Epoch
@@ -95,6 +98,9 @@ func NewEdge(cfg Config) *Edge {
 	e.mux.HandleFunc("POST /v2/ids/{id}/export", e.postExport)
 	e.mux.HandleFunc("GET /v2/ids/{id}/export", e.getExport)
 	e.mux.HandleFunc("GET /r/{provider}/{plan}", e.redirect)
+	e.mux.HandleFunc("POST "+dns.PathClaims, e.postDNSClaim)
+	e.mux.HandleFunc("PUT "+dns.PathRecords, e.putDNSRecords)
+	e.mux.HandleFunc("GET /{$}", e.getEcho)
 	return e
 }
 

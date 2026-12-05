@@ -219,3 +219,13 @@ U+2029 in a one-line field, which the portal already refused.
   so a reader built before decision 14 refuses the whole bundle (news, achievements, support) once one provider has a
   `name` or one news item a `tag`. Nothing was deployed when the fields landed, so this costs nothing now; from the
   first release on, a new optional field either ships to every reader before the portal sets it or bumps `v`.
+
+## 16. The DNS status envelope moves here; the claim answer is the status list (2026-12-05)
+
+Taken without the maintainer while building Popcan's DDNS client. The portal's edge answers claims with a JSON array of
+core-signed `dns-status` envelopes and updates with one envelope, so Popcan has to open them; the format lived only in
+the private portal. `dns.OpenStatus`, `SealStatus` and `SplitStatusList` now hold it byte for byte (context
+`popcan-dns-registry-v1`, bundle-key certificate), with a golden file, fuzz targets and attack tests, and the portal's
+tests open its own sealed status with `OpenStatus`. `ClaimAnswer` (`{name, state}`), which no edge ever sent, is
+removed. The fake edge gains the claim, records and echo routes and an edge-side probe so both products test against
+the same behaviour.
