@@ -5,7 +5,7 @@ Context-bound Ed25519 signatures and the signed HTTP requests between instances,
 ## Contexts
 
 Every signature covers `context + "\n" + message`. The contexts, one per message type, are `Contexts()`:
-`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `cannery-core-v1`,
+`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `portal-core-v1`,
 `popcan-join-accept-v1` (used by `join`), `popcan-relay-ticket-v1`, `popcan-relay-issuer-v1`,
 `popcan-relay-ticket-request-v1` (used by `relay`), `popcan-dns-v1` and `popcan-dns-probe-v1` (used by `dns`), and
 `popcan-export-read-v1` (used by `export` for the signed export read).
@@ -35,8 +35,8 @@ bytes when the request is gzip-encoded), so an edge verifies before it inflates 
   `Popcan-Signature-Into`; `Popcan-Id` names the source. `VerifyMerge` and `VerifyStoredMerge` decode the merge
   document from the body (at most 1 KiB, strict, `v` 1, distinct IDs, a 16–128 character URL-safe nonce), check that
   `Popcan-Id` is `from`, and verify both signatures. Nonce uniqueness is the receiver's job.
-- Core transport: `SignCoreRequest(r, coreKey, body, now)` sets `Popcan-Sent-At` and `Cannery-Signature` over the
-  same string with `cannery-core-v1`; `VerifyCoreRequest(r, body, pinnedCorePub, now, window)` accepts only the pinned
+- Core transport: `SignCoreRequest(r, coreKey, body, now)` sets `Popcan-Sent-At` and `Portal-Signature` over the
+  same string with `portal-core-v1`; `VerifyCoreRequest(r, body, pinnedCorePub, now, window)` accepts only the pinned
   key.
 
 ## Guarantees

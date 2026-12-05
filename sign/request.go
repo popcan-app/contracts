@@ -18,7 +18,7 @@ const (
 	HeaderSignature     = "Popcan-Signature"
 	HeaderSignatureFrom = "Popcan-Signature-From"
 	HeaderSignatureInto = "Popcan-Signature-Into"
-	HeaderCoreSignature = "Cannery-Signature"
+	HeaderCoreSignature = "Portal-Signature"
 
 	SignatureScheme = "ed25519="
 	Window          = 10 * time.Minute

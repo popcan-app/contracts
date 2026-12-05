@@ -2,7 +2,7 @@
 
 `popcan-link` is the iroh endpoint the Popcan server runs beside itself; the server drives it over a unix socket. The
 Popcan repository owns and ships the binary (inside `ghcr.io/popcan-app/popcan`). This document freezes the part the
-portal's relay interop test (`cannery/cmd/relay/interop_test.go`) runs against. A change to anything below is a wire
+portal's relay interop test (`portal/cmd/relay/interop_test.go`) runs against. A change to anything below is a wire
 change: it bumps the version in `STATUS` and updates both sides in the same piece of work (MOD-9).
 
 ## Command line

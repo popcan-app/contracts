@@ -4,7 +4,7 @@ Numbered and dated; a later decision supersedes an earlier one by number, never 
 
 ## 1. Contracts only, public (2026-12-05)
 
-The maintainer decided: every service of the portal lives in the private `cannery` monorepo; only the contracts the
+The maintainer decided: every service of the portal lives in the private `portal` monorepo; only the contracts the
 public product shares with it live here, public under Apache-2.0, so the product never depends on a private module.
 
 ## 2. The ID prefix is `pop` (2026-12-05)
@@ -180,3 +180,9 @@ The portal's relay interop test runs a real iroh helper, and the Popcan server b
 both sides touch (flags, key and ticket files, the `STATUS` answer) in contracts lets each side build without waiting
 for the other. The Popcan repository owns the binary; connection requests over the socket are left to its design and
 are added to the same document when they exist.
+
+## 13. The portal repository is `portal`, and its core transport says so (2026-12-05)
+
+The maintainer renamed the private portal repository from `cannery` to `portal`. Nothing was deployed yet, so the core
+transport context became `portal-core-v1` and its header `Portal-Signature` in the same change, rather than keeping
+the old name on the wire. `cannery` stays a reserved DNS label next to the new `portal`.

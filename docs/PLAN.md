@@ -7,7 +7,7 @@
 
 ## Non-goals
 
-- Services, storage, networking, clocks. Those live in the product and in `cannery`.
+- Services, storage, networking, clocks. Those live in the product and in `portal`.
 
 ## Phases
 

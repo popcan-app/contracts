@@ -13,7 +13,7 @@ const (
 	ContextPay    = "popcan-pay-v1"
 	ContextRoot   = "popcan-root-v1"
 	ContextBundle = "popcan-bundle-v1"
-	ContextCore   = "cannery-core-v1"
+	ContextCore   = "portal-core-v1"
 
 	ContextJoinAccept = "popcan-join-accept-v1"
 

@@ -20,7 +20,7 @@ const maxDraws = 8
 
 func Reserved() []string {
 	return []string{
-		"www", "api", "admin", "login", "status", "pay", "popcan", "cannery", "relay", "edge", "acme",
+		"www", "api", "admin", "login", "status", "pay", "popcan", "portal", "cannery", "relay", "edge", "acme",
 		"ip4", "ip6", "ipv4", "ipv6", "ns1", "ns2", "dns", "mail", "smtp", "imap", "pop",
 		"mta-sts", "autodiscover", "autoconfig", "openpgpkey", "wpad", "isatap", "localhost",
 		"postmaster", "hostmaster",

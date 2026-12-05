@@ -20,7 +20,7 @@ Signing contexts, one per message type, never sharing a prefix. Every signature 
 | `popcan-pay-v1` | ID key | the pay token's JSON |
 | `popcan-root-v1` | root key | canonical JSON of a certificate of a bundle or core key |
 | `popcan-bundle-v1` | bundle key | `kind + "\n" + canonical JSON` of a bundle or per-ID state |
-| `cannery-core-v1` | core transport key | core → edge and core → pay calls, same message as ingest, in `Cannery-Signature` |
+| `portal-core-v1` | core transport key | core → edge and core → pay calls, same message as ingest, in `Portal-Signature` |
 | `popcan-join-accept-v1` | main server endpoint key | canonical JSON of a join accept without `sig`, then both endpoint keys and the SAS |
 | `popcan-relay-ticket-v1` | an edge's ticket key | the 57-byte ticket body (`relay`) |
 | `popcan-relay-issuer-v1` | core key | the 57-byte certificate of an edge's ticket key |
