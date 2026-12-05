@@ -1,4 +1,4 @@
-# seamtest
+# contractstest
 
 Test helpers both the product and the portal use: an in-process fake edge and fixed fixture keys. Tests only; never
 import it from production code.

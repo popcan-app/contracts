@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/popcan-app/seam/id"
+	"github.com/popcan-app/contracts/id"
 )
 
 const (
@@ -179,7 +179,7 @@ func TestVerifyRequest(t *testing.T) {
 		return r
 	}
 	pubA := a.PublicKey()
-	legacyA, _ := id.EncodeBech32m(id.LegacyHRP, pubA)
+	oldA, _ := id.EncodeBech32m("old", pubA)
 	tests := []struct {
 		name   string
 		mutate func(*http.Request) []byte
@@ -232,7 +232,7 @@ func TestVerifyRequest(t *testing.T) {
 			r.Header.Set(HeaderSignature, EncodeSignature(forged))
 			return body
 		}, now, ErrID},
-		{"legacy id accepted", func(r *http.Request) []byte { r.Header.Set(HeaderID, legacyA); return body }, now, nil},
+		{"id with another prefix refused", func(r *http.Request) []byte { r.Header.Set(HeaderID, oldA); return body }, now, ErrID},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

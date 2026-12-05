@@ -50,7 +50,7 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
 - Every list, string and number has a cap (see the `Max*` constants); text rejects control and bidi-override
   characters and invalid UTF-8. `Validate` returns a `*FieldError` naming the field (matches `ErrInvalid`), never a
   value.
-- `Cohort(id, flagKey)` is `uint64(sha256(publicKey ‖ "\n" ‖ flagKey)[:8]) mod 10000`, so `pop1…` and `molo1…`
+- `Cohort(id, flagKey)` is `uint64(sha256(publicKey ‖ "\n" ‖ flagKey)[:8]) mod 10000`, so the lower- and upper-case
   forms of one ID share cohorts; `Flag.Enabled` is on when the cohort is below `rollout × 100` or inside a range.
 - One error set (`errors.go`). No clock (callers pass `now`), no I/O, no package state.
 - Hostile input never panics: `FuzzDecodeEnvelope`, `FuzzOpenPayload` (arbitrary payloads under a valid signature),

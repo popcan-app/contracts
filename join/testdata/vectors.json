@@ -1,0 +1,339 @@
+{
+  "emojiTable": [
+    {
+      "codePoint": "U+1F436",
+      "name": "dog"
+    },
+    {
+      "codePoint": "U+1F431",
+      "name": "cat"
+    },
+    {
+      "codePoint": "U+1F981",
+      "name": "lion"
+    },
+    {
+      "codePoint": "U+1F434",
+      "name": "horse"
+    },
+    {
+      "codePoint": "U+1F984",
+      "name": "unicorn"
+    },
+    {
+      "codePoint": "U+1F437",
+      "name": "pig"
+    },
+    {
+      "codePoint": "U+1F418",
+      "name": "elephant"
+    },
+    {
+      "codePoint": "U+1F430",
+      "name": "rabbit"
+    },
+    {
+      "codePoint": "U+1F43C",
+      "name": "panda"
+    },
+    {
+      "codePoint": "U+1F414",
+      "name": "chicken"
+    },
+    {
+      "codePoint": "U+1F427",
+      "name": "penguin"
+    },
+    {
+      "codePoint": "U+1F422",
+      "name": "turtle"
+    },
+    {
+      "codePoint": "U+1F41F",
+      "name": "fish"
+    },
+    {
+      "codePoint": "U+1F419",
+      "name": "octopus"
+    },
+    {
+      "codePoint": "U+1F98B",
+      "name": "butterfly"
+    },
+    {
+      "codePoint": "U+1F41D",
+      "name": "bee"
+    },
+    {
+      "codePoint": "U+1F337",
+      "name": "tulip"
+    },
+    {
+      "codePoint": "U+1F333",
+      "name": "tree"
+    },
+    {
+      "codePoint": "U+1F335",
+      "name": "cactus"
+    },
+    {
+      "codePoint": "U+1F344",
+      "name": "mushroom"
+    },
+    {
+      "codePoint": "U+1F340",
+      "name": "clover"
+    },
+    {
+      "codePoint": "U+1F30F",
+      "name": "globe"
+    },
+    {
+      "codePoint": "U+1F319",
+      "name": "moon"
+    },
+    {
+      "codePoint": "U+2B50",
+      "name": "star"
+    },
+    {
+      "codePoint": "U+1F308",
+      "name": "rainbow"
+    },
+    {
+      "codePoint": "U+1F525",
+      "name": "fire"
+    },
+    {
+      "codePoint": "U+1F30A",
+      "name": "wave"
+    },
+    {
+      "codePoint": "U+1F302",
+      "name": "umbrella"
+    },
+    {
+      "codePoint": "U+1F34E",
+      "name": "apple"
+    },
+    {
+      "codePoint": "U+1F34C",
+      "name": "banana"
+    },
+    {
+      "codePoint": "U+1F347",
+      "name": "grapes"
+    },
+    {
+      "codePoint": "U+1F353",
+      "name": "strawberry"
+    },
+    {
+      "codePoint": "U+1F349",
+      "name": "watermelon"
+    },
+    {
+      "codePoint": "U+1F955",
+      "name": "carrot"
+    },
+    {
+      "codePoint": "U+1F33D",
+      "name": "corn"
+    },
+    {
+      "codePoint": "U+1F355",
+      "name": "pizza"
+    },
+    {
+      "codePoint": "U+1F354",
+      "name": "hamburger"
+    },
+    {
+      "codePoint": "U+1F382",
+      "name": "cake"
+    },
+    {
+      "codePoint": "U+1F369",
+      "name": "doughnut"
+    },
+    {
+      "codePoint": "U+2615",
+      "name": "coffee"
+    },
+    {
+      "codePoint": "U+1F388",
+      "name": "balloon"
+    },
+    {
+      "codePoint": "U+1F381",
+      "name": "gift"
+    },
+    {
+      "codePoint": "U+1F3B8",
+      "name": "guitar"
+    },
+    {
+      "codePoint": "U+1F3BA",
+      "name": "trumpet"
+    },
+    {
+      "codePoint": "U+1F941",
+      "name": "drum"
+    },
+    {
+      "codePoint": "U+1F514",
+      "name": "bell"
+    },
+    {
+      "codePoint": "U+26BD",
+      "name": "soccer ball"
+    },
+    {
+      "codePoint": "U+1F3C0",
+      "name": "basketball"
+    },
+    {
+      "codePoint": "U+1F3B2",
+      "name": "dice"
+    },
+    {
+      "codePoint": "U+1F697",
+      "name": "car"
+    },
+    {
+      "codePoint": "U+1F6B2",
+      "name": "bicycle"
+    },
+    {
+      "codePoint": "U+1F680",
+      "name": "rocket"
+    },
+    {
+      "codePoint": "U+26F5",
+      "name": "sailboat"
+    },
+    {
+      "codePoint": "U+1F682",
+      "name": "train"
+    },
+    {
+      "codePoint": "U+1F3E0",
+      "name": "house"
+    },
+    {
+      "codePoint": "U+1F511",
+      "name": "key"
+    },
+    {
+      "codePoint": "U+1F528",
+      "name": "hammer"
+    },
+    {
+      "codePoint": "U+1F4CE",
+      "name": "paperclip"
+    },
+    {
+      "codePoint": "U+1F4DA",
+      "name": "books"
+    },
+    {
+      "codePoint": "U+1F4A1",
+      "name": "light bulb"
+    },
+    {
+      "codePoint": "U+23F0",
+      "name": "alarm clock"
+    },
+    {
+      "codePoint": "U+1F3A9",
+      "name": "top hat"
+    },
+    {
+      "codePoint": "U+1F453",
+      "name": "glasses"
+    },
+    {
+      "codePoint": "U+1F9E6",
+      "name": "socks"
+    }
+  ],
+  "vectors": [
+    {
+      "name": "no hints",
+      "mainSeed": "29821299c69b588eddbc7010f2e7d907d539ca5efc4a0605e8bbabc7e0a3baed",
+      "joinerSeed": "ac1f72ae4ac948ba24143cd3c5bcf5a7b575221a5ec9e5b722afddc7c327f878",
+      "secret": "30a7a21762c8943515744224b5bf5a07",
+      "expires": 1767226200,
+      "hints": null,
+      "joinerNonce": "b87fbeaa0fac303415c4e57adc71fc7d6071f3b8278bf1b8b7120f100cb20800",
+      "mainNonce": "c544756eb5e6ea039739641e58aca270cc36336aa81b0afed39c10509f7048b3",
+      "joinerName": "Basement box",
+      "mainName": "Living room",
+      "epoch": 1,
+      "token": "popcan-join:afll7yinozvvmaxviyk4vd4h77dq3zjjqwjeuiuu7v2jlphz3ktbgmfhuilwfseugukxiqreww7vubyaaaaaa2kvxnmab2pu5u7a",
+      "tokenId": "e59b208bba423e76",
+      "commit": "50b2cb67568459cc7325ff1d5e8838dea00a4d15988e6ec2a305bd70f4dc3005",
+      "proof": "4341272397175f4689de300755f4998ed7c93e0093123acdb476d1d8ade69fd6",
+      "sas": "29ac9ba28d3f8d5a",
+      "emoji": [
+        10,
+        26,
+        50,
+        27
+      ],
+      "emojiNames": [
+        "penguin",
+        "wave",
+        "bicycle",
+        "umbrella"
+      ],
+      "fingerprint": "MA6K-Z3AT",
+      "acceptSignature": "5e5c155ea3f44a0e613768a9061faf8751f27c363161683d1a7b342c27bee32d2a59467a88abd61ea5d954fb6adb1abb02e729c5251170f3a76a22a75b90ae03",
+      "hello": "{\"commit\":\"ULLLZ1aEWcxzJf8dXog43qAKTRWYjm7CowW9cPTcMAU\",\"name\":\"Basement box\",\"proof\":\"Q0EnI5cXX0aJ3jAHVfSZjtfJPgCTEjrNtHbR2K3mn9Y\",\"token\":\"5Zsgi7pCPnY\",\"type\":\"hello\",\"v\":1}",
+      "challenge": "{\"nonce\":\"xUR1brXm6gOXOWQeWKyicMw2M2qoGwr-05wQUJ9wSLM\",\"type\":\"challenge\",\"v\":1}",
+      "reveal": "{\"nonce\":\"uH--qg-sMDQVxOV63HH8fWBx87gni_G4txIPEAyyCAA\",\"type\":\"reveal\",\"v\":1}",
+      "accept": "{\"epoch\":1,\"name\":\"Living room\",\"sig\":\"XlwVXqP0Sg5hN2ipBh-vh1HyfDYxYWg9Gns0LCe-4y0qWUZ6iKvWHqXZVPtq2xq7AucpxSURcPOnaiKnW5CuAw\",\"type\":\"accept\",\"v\":1}"
+    },
+    {
+      "name": "four hints",
+      "mainSeed": "c6cd9b443f057717c83dcaa2b58918266d64da1ec54d02302fcd52181cb983b8",
+      "joinerSeed": "1b4efad39645054880b179891d7aea8c22ee53f0d5bf0db84013842676618c82",
+      "secret": "1f8cc24bb8de743b2cbb21760cdf9cb5",
+      "expires": 1767226200,
+      "hints": [
+        "https://relay.example.net",
+        "192.0.2.10:7842",
+        "[2001:db8::10]:7842",
+        "https://relay2.example.org/r"
+      ],
+      "joinerNonce": "d04bd430deb4a739ee4a6d5ea6ef018ce05130ea80d1d2665ca0520fe7963b9f",
+      "mainNonce": "155fa9475cb643bab179e094c8129d45cf17343177708fe325d2515fce6b7d8f",
+      "joinerName": "Büro ✓",
+      "mainName": "Main \u003cserver\u003e \u0026 co",
+      "epoch": 42,
+      "token": "popcan-join:aewxgbq6p6w6b6zghsij6anhzjycse2ykmeobspfplvugumdngob4h4myjf3rxtuhmwlwilwbtpzzniaaaaaa2kvxnmaiaiznb2hi4dthixs64tfnrqxsltfpbqw24dmmuxg4zlualaaaaqkd2ragiabbw4aaaaaaaaaaaaaaaaaaea6uiary2duoryhgorpf5zgk3dbpezc4zlymfwxa3dffzxxezzpoi5ttusu",
+      "tokenId": "0f55b4e07f7b7ac7",
+      "commit": "9b12a316e2488057def89a11ec895628e7ba33072773cc5fe0a5471e88247c62",
+      "proof": "b46bcb0fe337fc29b86a40480eeb5fbc5fec31a2db200261435944e627699a30",
+      "sas": "75d014ac15a31bb0",
+      "emoji": [
+        29,
+        29,
+        0,
+        20
+      ],
+      "emojiNames": [
+        "banana",
+        "banana",
+        "dog",
+        "clover"
+      ],
+      "fingerprint": "NGAT-66XG",
+      "acceptSignature": "723ce37a6a7004c9b6861836ddaf2ee00da8558e225ef26f93153a355de3c385348ae76ed232833bae65ea374d0911badf56dd79c4a41043b870bd1630b48602",
+      "hello": "{\"commit\":\"mxKjFuJIgFfe-JoR7IlWKOe6Mwcnc8xf4KVHHogkfGI\",\"name\":\"Büro ✓\",\"proof\":\"tGvLD-M3_Cm4akBIDutfvF_sMaLbIAJhQ1lE5idpmjA\",\"token\":\"D1W04H97esc\",\"type\":\"hello\",\"v\":1}",
+      "challenge": "{\"nonce\":\"FV-pR1y2Q7qxeeCUyBKdRc8XNDF3cI_jJdJRX85rfY8\",\"type\":\"challenge\",\"v\":1}",
+      "reveal": "{\"nonce\":\"0EvUMN60pznuSm1epu8BjOBRMOqA0dJmXKBSD-eWO58\",\"type\":\"reveal\",\"v\":1}",
+      "accept": "{\"epoch\":42,\"name\":\"Main \u003cserver\u003e \u0026 co\",\"sig\":\"cjzjempwBMm2hhg23a8u4A2oVY4iXvJvkxU6NV3jw4U0iudu0jKDO65l6jdNCRG631bdecSkEEO4cL0WMLSGAg\",\"type\":\"accept\",\"v\":1}"
+    }
+  ]
+}

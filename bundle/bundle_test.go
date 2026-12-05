@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/sign"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/sign"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -330,9 +330,9 @@ func indentRaw(raw []byte) []byte {
 
 func TestOpenState(t *testing.T) {
 	e := seal(t, sampleState())
-	legacy := func() string {
+	old := func() string {
 		p, _ := id.DecodeID(ownerID)
-		s, _ := id.EncodeBech32m(id.LegacyHRP, p)
+		s, _ := id.EncodeBech32m("old", p)
 		return s
 	}()
 	tests := []struct {
@@ -341,7 +341,7 @@ func TestOpenState(t *testing.T) {
 		err  error
 	}{
 		{"owner", ownerID, nil},
-		{"owner in legacy form", legacy, nil},
+		{"owner key under another prefix", old, ErrWrongID},
 		{"owner upper case", strings.ToUpper(ownerID), nil},
 		{"stranger", strangerI, ErrWrongID},
 		{"garbage", "pop1nope", ErrWrongID},
@@ -587,9 +587,9 @@ func TestStateValidate(t *testing.T) {
 	}{
 		{"valid", func(*State) {}, ""},
 		{"empty", func(s *State) { s.Unlocks, s.Progress, s.Rarity, s.Support = nil, nil, nil, SupportStatus{} }, ""},
-		{"legacy id", func(s *State) {
+		{"id with another prefix", func(s *State) {
 			p, _ := id.DecodeID(ownerID)
-			s.ID, _ = id.EncodeBech32m(id.LegacyHRP, p)
+			s.ID, _ = id.EncodeBech32m("old", p)
 		}, "id"},
 		{"bad id", func(s *State) { s.ID = "pop1x" }, "id"},
 		{"revision", func(s *State) { s.Revision = 0 }, "revision"},
@@ -654,13 +654,13 @@ func TestValidTabIcon(t *testing.T) {
 
 func TestCohort(t *testing.T) {
 	p, _ := id.DecodeID(ownerID)
-	legacy, _ := id.EncodeBech32m(id.LegacyHRP, p)
+	old, _ := id.EncodeBech32m("old", p)
 	tests := []struct {
 		name, a, b string
 		same       bool
 	}{
 		{"deterministic", ownerID, ownerID, true},
-		{"prefix does not matter", ownerID, legacy, true},
+		{"another prefix is another id", ownerID, old, false},
 		{"case does not matter", ownerID, strings.ToUpper(ownerID), true},
 		{"other id", ownerID, strangerI, false},
 	}

@@ -165,7 +165,7 @@ func TestSign(t *testing.T) {
 
 func TestDecodeID(t *testing.T) {
 	pub, _ := DecodeID(vectors[0].id)
-	legacy, _ := EncodeBech32m(LegacyHRP, pub)
+	old, _ := EncodeBech32m("old", pub)
 	foreign, _ := EncodeBech32m("bc", pub)
 	short, _ := EncodeBech32m(HRP, make([]byte, 31))
 	long, _ := EncodeBech32m(HRP, make([]byte, 33))
@@ -176,7 +176,8 @@ func TestDecodeID(t *testing.T) {
 	}{
 		{"valid", vectors[0].id, true},
 		{"upper case", strings.ToUpper(vectors[0].id), true},
-		{"legacy molo prefix", legacy, true},
+		{"retired prefix", old, false},
+		{"retired prefix upper case", strings.ToUpper(old), false},
 		{"mixed case", "P" + vectors[0].id[1:], false},
 		{"typo", vectors[0].id[:20] + "q" + vectors[0].id[21:], false},
 		{"other prefix", foreign, false},
@@ -206,11 +207,11 @@ func TestDecodeID(t *testing.T) {
 
 func TestCanonical(t *testing.T) {
 	pub, _ := DecodeID(vectors[1].id)
-	legacy, _ := EncodeBech32m(LegacyHRP, pub)
+	old, _ := EncodeBech32m("old", pub)
 	tests := []struct{ in, want string }{
 		{vectors[1].id, vectors[1].id},
 		{strings.ToUpper(vectors[1].id), vectors[1].id},
-		{legacy, vectors[1].id},
+		{old, ""},
 		{"pop1nope", ""},
 	}
 	for _, tt := range tests {
@@ -278,10 +279,10 @@ func TestBech32mVectors(t *testing.T) {
 
 func TestShort(t *testing.T) {
 	pub, _ := DecodeID(vectors[0].id)
-	legacy, _ := EncodeBech32m(LegacyHRP, pub)
+	other, _ := EncodeBech32m("other", pub)
 	tests := []struct{ in, want string }{
 		{vectors[0].id, "pop1l0pu…s6cv"},
-		{legacy, legacy[:9] + "…" + legacy[len(legacy)-4:]},
+		{other, other[:10] + "…" + other[len(other)-4:]},
 		{"pop1abc", "pop1abc"},
 		{"nonsense", "nonsense"},
 	}
@@ -317,7 +318,9 @@ func FuzzDecodeID(f *testing.F) {
 	}
 	f.Add("")
 	f.Add("pop1")
-	f.Add("molo1d3hhc30g5xfqk2xfkj8ynjqzm4hynjqk7qs6lw7knd43mesf3e2qfhyrrp")
+	pub, _ := DecodeID(vectors[0].id)
+	old, _ := EncodeBech32m("old", pub)
+	f.Add(old)
 	f.Fuzz(func(t *testing.T, s string) {
 		pub, err := DecodeID(s)
 		if err != nil {

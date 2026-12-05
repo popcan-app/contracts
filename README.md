@@ -1,9 +1,7 @@
-# seam
+# contracts
 
 The contracts between Popcan's self-hosted server and the maintainer's portal: identity, signatures, the ingest
-batch, the content bundle, per-ID state and the pay token. Public, Apache-2.0, standard library only.
-
-The name: the seam is what joins the parts of a can.
+batch, the content bundle, per-ID state, the pay token, and the join protocol between servers. Public, Apache-2.0, standard library only.
 
 | Package | What |
 | --- | --- |
@@ -12,6 +10,7 @@ The name: the seam is what joins the parts of a can.
 | `ingest` | Batch envelope v2, the closed counter and gauge registry, plausibility bounds |
 | `bundle` | The signed bundle (catalog, news, providers, support, flags, banner, edges), the root certificate chain, per-ID state |
 | `paytoken` | The short-lived token an instance signs to prove ownership on the payment site |
-| `seamtest` | A fake edge and fixtures for tests on both sides |
+| `join` | The server-to-server join protocol `popcan/join/1`: sync token, commit-reveal handshake, emoji SAS, signed accept |
+| `contractstest` | A fake edge and fixtures for tests on both sides |
 
 `make check` is the gate. See [AGENTS.md](AGENTS.md) and [docs/](docs/).

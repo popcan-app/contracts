@@ -18,6 +18,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/popcan-app/contracts/id"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -449,7 +451,8 @@ func TestErrorKinds(t *testing.T) {
 func TestDecodeAnswer(t *testing.T) {
 	at := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
 	into := "pop1l0pu5syp60vms2keyz0c6d2z2d8zhph8n7ed20qaf4anjkj28a9snqs6cv"
-	legacyInto := "molo1l0pu5syp60vms2keyz0c6d2z2d8zhph8n7ed20qaf4anjkj28a9s7shtqh"
+	intoKey, _ := id.DecodeID(into)
+	oldInto, _ := id.EncodeBech32m("old", intoKey)
 	tests := []struct {
 		name   string
 		status int
@@ -474,9 +477,9 @@ func TestDecodeAnswer(t *testing.T) {
 			true,
 		},
 		{
-			"merged into a legacy id", 409, `{"serverTime":"2026-12-05T10:00:00Z","error":"merged","into":"` + legacyInto + `"}`,
-			Answer{Status: 409, ServerTime: at, Error: KindMerged, Into: into},
-			true,
+			"merged into another prefix", 409, `{"serverTime":"2026-12-05T10:00:00Z","error":"merged","into":"` + oldInto + `"}`,
+			Answer{},
+			false,
 		},
 		{"merged into garbage", 409, `{"serverTime":"2026-12-05T10:00:00Z","error":"merged","into":"pop1x"}`, Answer{}, false},
 		{"merged into hostile text", 409, `{"serverTime":"2026-12-05T10:00:00Z","error":"merged","into":"\u202e<script>"}`, Answer{}, false},

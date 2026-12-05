@@ -1,5 +1,5 @@
 [repo]
-name = "seam"
+name = "contracts"
 
 [checks]
 # Go repositories fuzz by default; set false only with the reason in docs/DECISIONS.md (EXC-4).

@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"strings"
 
-	"github.com/popcan-app/seam/id"
+	"github.com/popcan-app/contracts/id"
 )
 
 const CohortBuckets = 10000

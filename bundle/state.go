@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/popcan-app/seam/id"
+	"github.com/popcan-app/contracts/id"
 )
 
 const (

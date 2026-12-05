@@ -4,7 +4,7 @@ import (
 	"crypto/ed25519"
 	"slices"
 
-	"github.com/popcan-app/seam/id"
+	"github.com/popcan-app/contracts/id"
 )
 
 const (
@@ -14,10 +14,12 @@ const (
 	ContextRoot   = "popcan-root-v1"
 	ContextBundle = "popcan-bundle-v1"
 	ContextCore   = "cannery-core-v1"
+
+	ContextJoinAccept = "popcan-join-accept-v1"
 )
 
 func Contexts() []string {
-	return []string{ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore}
+	return []string{ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore, ContextJoinAccept}
 }
 
 func Known(context string) bool { return slices.Contains(Contexts(), context) }

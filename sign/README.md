@@ -5,7 +5,8 @@ Context-bound Ed25519 signatures and the signed HTTP requests between instances,
 ## Contexts
 
 Every signature covers `context + "\n" + message`. The contexts, one per message type, are `Contexts()`:
-`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1` and `cannery-core-v1`.
+`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `cannery-core-v1` and
+`popcan-join-accept-v1` (used by `join`).
 No context is a prefix of another and none contains a newline, so a signature made for one message type never
 verifies as another (tested for every pair). `Sign` and `Verify` refuse unknown contexts (`ErrContext`).
 
@@ -20,8 +21,8 @@ where `target` is the escaped path plus `?query` when present, and `body` is the
 bytes when the request is gzip-encoded), so an edge verifies before it inflates or parses.
 
 - `VerifyRequest(r, body, now, window)` checks the clock first (`|now − sentAt| ≤ window`; a window of 0 or above
-  `Window`, 10 minutes, means `Window`), then the signature, and returns the signer's canonical `pop1…` ID. The
-  legacy `molo1…` form verifies as the same key.
+  `Window`, 10 minutes, means `Window`), then the signature, and returns the signer's canonical `pop1…` ID. An ID with
+  any other prefix is refused.
 - `VerifyStored(method, target, header, body)` checks the same signature without a clock, for the core re-verifying a
   raw request an edge stored days earlier. Freshness is the edge's job; replay protection (`(id, instance, seq)`) is
   the receiver's job.

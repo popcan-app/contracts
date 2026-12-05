@@ -1,3 +1,3 @@
-module github.com/popcan-app/seam
+module github.com/popcan-app/contracts
 
 go 1.27.2

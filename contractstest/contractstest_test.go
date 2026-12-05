@@ -1,4 +1,4 @@
-package seamtest
+package contractstest
 
 import (
 	"bytes"
@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/popcan-app/seam/bundle"
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/ingest"
-	"github.com/popcan-app/seam/sign"
-	"github.com/popcan-app/seam/sign/signtest"
+	"github.com/popcan-app/contracts/bundle"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/sign"
+	"github.com/popcan-app/contracts/sign/signtest"
 )
 
 const today = "2026-12-05"

@@ -10,7 +10,6 @@ import (
 
 const (
 	HRP        = "pop"
-	LegacyHRP  = "molo"
 	KeySalt    = "popcan"
 	KeyInfo    = "popcan-id/ed25519/v1"
 	IDLength   = len(HRP) + 1 + 52 + checksumChars
@@ -75,7 +74,7 @@ func Framed(context string, msg []byte) []byte {
 }
 
 func EncodeID(pub ed25519.PublicKey) (string, error) {
-	if weakKey(pub) {
+	if WeakKey(pub) {
 		return "", ErrInvalidID
 	}
 	return EncodeBech32m(HRP, pub)
@@ -86,7 +85,7 @@ func DecodeID(id string) (ed25519.PublicKey, error) {
 	if err != nil {
 		return nil, ErrInvalidID
 	}
-	if (hrp != HRP && hrp != LegacyHRP) || weakKey(data) {
+	if hrp != HRP || WeakKey(data) {
 		return nil, ErrInvalidID
 	}
 	return ed25519.PublicKey(data), nil

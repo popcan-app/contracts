@@ -3,9 +3,9 @@ package signtest_test
 import (
 	"testing"
 
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/sign"
-	"github.com/popcan-app/seam/sign/signtest"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/sign"
+	"github.com/popcan-app/contracts/sign/signtest"
 )
 
 func TestIdentity(t *testing.T) {

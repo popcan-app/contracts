@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/sign"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/sign"
 )
 
 const (
@@ -74,7 +74,7 @@ func TestVerify(t *testing.T) {
 	stranger := ident(t, "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong")
 	good := issue(t, []string{ScopeHistory, ScopeCheckout}, now, 10*time.Minute)
 	pubOwner := owner(t).PublicKey()
-	legacy, _ := id.EncodeBech32m(id.LegacyHRP, pubOwner)
+	old, _ := id.EncodeBech32m("old", pubOwner)
 	tests := []struct {
 		name   string
 		token  func() string
@@ -161,11 +161,11 @@ func TestVerify(t *testing.T) {
 			forged := append(bytes.Clone(weak), make([]byte, 32)...)
 			return base64.RawURLEncoding.EncodeToString(payload) + "." + base64.RawURLEncoding.EncodeToString(forged)
 		}, aud, now, MaxTTL, ErrSignature},
-		{"legacy id form", func() string {
+		{"id with another prefix", func() string {
 			c := claims(t)
-			c.ID = legacy
+			c.ID = old
 			return forge(t, owner(t), sign.ContextPay, c)
-		}, aud, now, MaxTTL, nil},
+		}, aud, now, MaxTTL, ErrSignature},
 		{"oversized", func() string { return strings.Repeat("a", MaxToken+1) }, aud, now, MaxTTL, ErrTooLarge},
 		{"no dot", func() string { return strings.ReplaceAll(good, ".", "") }, aud, now, MaxTTL, ErrMalformed},
 		{"two dots", func() string { return good + ".x" }, aud, now, MaxTTL, ErrMalformed},

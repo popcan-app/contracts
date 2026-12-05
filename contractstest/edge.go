@@ -1,4 +1,4 @@
-package seamtest
+package contractstest
 
 import (
 	"encoding/json"
@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/popcan-app/seam/bundle"
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/ingest"
-	"github.com/popcan-app/seam/sign"
+	"github.com/popcan-app/contracts/bundle"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/sign"
 )
 
 const DefaultMaxBatches = 1024

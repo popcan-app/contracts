@@ -1,4 +1,4 @@
-package seamtest
+package contractstest
 
 import (
 	"bytes"
@@ -12,16 +12,16 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/popcan-app/seam/bundle"
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/ingest"
-	"github.com/popcan-app/seam/sign"
+	"github.com/popcan-app/contracts/bundle"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/sign"
 )
 
 func Epoch() time.Time { return time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC) }
 
 func fixtureKey(label string) ed25519.PrivateKey {
-	seed := sha256.Sum256([]byte("seamtest fixture key, never use outside tests: " + label))
+	seed := sha256.Sum256([]byte("contractstest fixture key, never use outside tests: " + label))
 	return ed25519.NewKeyFromSeed(seed[:])
 }
 
@@ -38,7 +38,7 @@ func Public(k ed25519.PrivateKey) ed25519.PublicKey {
 }
 
 func Identity(n int) (*id.Identity, error) {
-	seed := sha256.Sum256([]byte("seamtest identity " + strconv.Itoa(n)))
+	seed := sha256.Sum256([]byte("contractstest identity " + strconv.Itoa(n)))
 	m, err := id.MnemonicFromEntropy(seed[:id.EntropyBytes])
 	if err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func State(popID string, revision int64) bundle.State {
 func Batch(seq int64, date string) ingest.Batch {
 	return ingest.Batch{
 		V:        ingest.Version,
-		Instance: "in_seamtest0001",
+		Instance: "in_contractstest1",
 		Seq:      seq,
 		Server:   ingest.Server{Version: "0.0.0-test", Bundle: 0, Channel: "stable"},
 		Days: []ingest.Day{{

@@ -5,8 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/popcan-app/seam/id"
-	"github.com/popcan-app/seam/sign"
+	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/sign"
 )
 
 func Run(t *testing.T, newSigner func(t *testing.T) sign.Signer) {

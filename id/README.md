@@ -2,7 +2,7 @@
 
 The Popcan ID: a 12-word BIP39 English phrase → BIP39 seed (PBKDF2-SHA512, empty passphrase) → HKDF-SHA256 (salt
 `popcan`, info `popcan-id/ed25519/v1`) → Ed25519 seed. The public key in bech32m with the prefix `pop` is the ID
-(`pop1…`, 62 characters). Moved from Molo's `moloid`.
+(`pop1…`, 62 characters).
 
 ## API
 
@@ -20,11 +20,11 @@ The Popcan ID: a 12-word BIP39 English phrase → BIP39 seed (PBKDF2-SHA512, emp
   the official bech32m vectors (BIP350).
 - The same phrase always gives the same key and ID; derivation never changes (a new derivation would be a new info
   string and a new ID).
-- `DecodeID` accepts `pop1…` and the legacy `molo1…` prefix (decision 2) in either case, and returns the same key for
-  both; `Canonical` rewrites any accepted form to lower-case `pop1…`. Encoding always writes `pop1…`.
+- `DecodeID` accepts only the `pop` prefix (decision 6), in either case; any other prefix is `ErrInvalidID`.
+  `Canonical` rewrites an accepted ID to lower-case `pop1…`. Encoding always writes `pop1…`.
 - `DecodeID` and `EncodeID` refuse the eight small-order Ed25519 points (in either sign) and non-canonical
   encodings: anyone can forge signatures under a small-order key, so such an ID could prove nothing (`ErrInvalidID`).
-  A key derived from a phrase is never one of them.
+  A key derived from a phrase is never one of them. `WeakKey(pub)` is the same check for other packages.
 - An `Identity` formats as its ID only, with every `fmt` verb and as a value or pointer, so logging one never prints
   the phrase or the key (SEC-3).
 - `ParseMnemonic` returns the phrase normalized (lower case, single spaces), refuses phrases over 1 KiB and reports an

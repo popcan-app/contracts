@@ -12,5 +12,7 @@
 ## Phases
 
 1. Scaffold from formula templates — done 2026-12-05.
-2. `id` (moved from Molo's `moloid`, prefix `pop`), `sign`, `ingest` v2, `bundle`, `paytoken`, `seamtest` — done 2026-12-05.
-3. Molo/Popcan replaces `moloid` and `hubapi` with seam — planned (the portal plan's P7).
+2. `id` (prefix `pop`), `sign`, `ingest` v2, `bundle`, `paytoken`, `contractstest` — done 2026-12-05.
+3. The Popcan server (popcan-app/popcan) and the portal use these contracts — in progress.
+4. The join protocol (`popcan/join/1`, package `join`) between servers — done 2026-12-05; mesh control
+   (`popcan/ctl/1`) — planned.

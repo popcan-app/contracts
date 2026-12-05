@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/popcan-app/seam/id"
+	"github.com/popcan-app/contracts/id"
 )
 
 type ErrorKind string
