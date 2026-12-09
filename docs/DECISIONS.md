@@ -246,3 +246,16 @@ popcan, device, label and translations moved to the PolyForm Shield License (for
 under Apache-2.0: anyone may build on the wire contracts. Outside contributors accept `CLA.md` like everywhere else
 (formula DECISIONS.md 30), and the `cla` job checks it. The workflow is copied again from formula's repaired template
 (formula DECISIONS.md 31): the `make check` step and the `vuln` job were missing, and fuzzing ran on every push.
+
+## 19. popcan-link v3: restricted ALPNs and per-remote caps (2026-12-09)
+
+A review showed that anyone with a relay ticket could fill the helper's 64 incoming connection slots, which were taken
+before the remote was known, and lock a joined server's main server out of `popcan/mesh/1`; incoming streams also
+shared their 64 slots with `DIAL`. `ALLOW` now takes `<alpn>=<id>,...`: the server lists the only keys a restricted
+ALPN takes, and the helper closes other connections right after the handshake, before they hold a slot. Handshakes,
+held connections, connections per remote (4) and incoming and dialed streams have caps of their own, and connections
+of listed keys do not count against the slots of ALPNs open to anyone. A separate `PEERS` request was rejected: one
+request keeps the ALPN set and its keys changing together. Handshakes stay anonymous until they finish, so a flood of
+stalled handshakes can still delay a connection by at most 10 seconds at a time. The answer keeps its shape, so the
+version moves to 3 for both sides at once.
+
