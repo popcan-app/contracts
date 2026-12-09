@@ -229,3 +229,13 @@ the private portal. `dns.OpenStatus`, `SealStatus` and `SplitStatusList` now hol
 tests open its own sealed status with `OpenStatus`. `ClaimAnswer` (`{name, state}`), which no edge ever sent, is
 removed. The fake edge gains the claim, records and echo routes and an edge-side probe so both products test against
 the same behaviour.
+
+## 17. popcan-link v2: streams over the control socket (2026-12-09)
+
+Taken without the maintainer while building the helper. `ALLOW`, `ACCEPT` and `DIAL` join `STATUS`, and every answer
+says `"v":2`; `STATUS` gains `addrs`. Each QUIC stream is its own unix connection carrying one authenticated header line
+and then raw bytes: the server needs no multiplexer, half-close works, and a slow stream blocks only itself. The server
+opens the connection in both directions (`ACCEPT` waits), so the helper never needs a socket of the server's and the
+file mode of one socket authenticates everything. ALPNs are a closed set in the helper and none is accepted until the
+server allows it. The helper cannot change the ticket of a relay connection iroh already manages, so it rebinds the
+endpoint when the ticket changes and no stream is open. The helper uses iroh 1.6.0 with iroh-relay 1.6.0.
