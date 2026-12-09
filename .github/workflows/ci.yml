@@ -65,6 +65,58 @@ jobs:
             ~/.bun/install/cache
           key: deps-${{ runner.os }}-${{ hashFiles('contracts/go.sum', 'contracts/bun.lock', 'formula/go.sum') }}
           restore-keys: deps-${{ runner.os }}-
+      - run: mise exec -- make check
+
+  cla:
+    name: Contributor agreement
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: "contracts"
+          fetch-depth: 2
+          persist-credentials: false
+      - env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: bash scripts/check-cla.sh
+
+  vuln:
+    name: govulncheck
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: "contracts"
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          working_directory: "contracts"
+      - run: mise exec -- make vuln
+
+  fuzz:
+    name: Fuzz
+    if: github.event.schedule == '41 2 * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: "contracts"
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          working_directory: "contracts"
       - name: Fuzz every target
         env:
           SECONDS_PER_TARGET: ${{ inputs.seconds || '300' }}

@@ -239,3 +239,10 @@ opens the connection in both directions (`ACCEPT` waits), so the helper never ne
 file mode of one socket authenticates everything. ALPNs are a closed set in the helper and none is accepted until the
 server allows it. The helper cannot change the ticket of a relay connection iroh already manages, so it rebinds the
 endpoint when the ticket changes and no stream is open. The helper uses iroh 1.6.0 with iroh-relay 1.6.0.
+
+## 18. Still Apache-2.0, with a contributor agreement (2026-12-09)
+
+popcan, device, label and translations moved to the PolyForm Shield License (formula DECISIONS.md 29). contracts stays
+under Apache-2.0: anyone may build on the wire contracts. Outside contributors accept `CLA.md` like everywhere else
+(formula DECISIONS.md 30), and the `cla` job checks it. The workflow is copied again from formula's repaired template
+(formula DECISIONS.md 31): the `make check` step and the `vuln` job were missing, and fuzzing ran on every push.
