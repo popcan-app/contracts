@@ -45,7 +45,7 @@ var (
 	revRe    = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 	widgetRe = regexp.MustCompile(`^[a-z0-9-]{1,48}$`)
 	actionRe = regexp.MustCompile(`^[a-z0-9]{1,64}$`)
-	placeRe  = regexp.MustCompile(`^[A-Za-z0-9_.\[\]#-]{1,128}$`)
+	placeRe  = regexp.MustCompile(`^[\x21-\x7E]{1,256}$`)
 	slugRe   = regexp.MustCompile(`^[a-z](?:[a-z0-9-]{0,62}[a-z0-9])?$`)
 	pageRe   = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$`)
 	keyRe    = regexp.MustCompile(`^[a-z][A-Za-z0-9_]{0,31}$`)
@@ -96,9 +96,11 @@ type Link struct {
 
 // Snapshot is what GET /api/v1/widgets/{id}/render answers.
 type Snapshot struct {
-	V        int    `json:"v"`
-	ID       string `json:"id"`
-	Rev      string `json:"rev"`
+	V   int    `json:"v"`
+	ID  string `json:"id"`
+	Rev string `json:"rev"`
+	// Version is the widget's updatedAt, which a press sends back as its version.
+	Version  int64  `json:"version"`
 	TTL      int    `json:"ttl"`
 	Platform string `json:"platform"`
 	Size     string `json:"size"`
@@ -140,7 +142,7 @@ func (s Snapshot) Validate() error {
 		return ErrMalformed
 	case !widgetRe.MatchString(s.ID) || !revRe.MatchString(s.Rev):
 		return ErrMalformed
-	case s.TTL < MinTTL || s.TTL > MaxTTL:
+	case s.TTL < MinTTL || s.TTL > MaxTTL || s.Version < 0:
 		return ErrMalformed
 	case len(s.Taps) > MaxTaps || len(s.Links) > MaxLinks:
 		return ErrMalformed

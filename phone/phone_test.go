@@ -35,6 +35,17 @@ func TestASnapshotTakesFieldsItDoesNotKnow(t *testing.T) {
 	}
 }
 
+func TestAPlaceNamesAnItemByItsOwnID(t *testing.T) {
+	raw := change(t, func(m map[string]any) { m["taps"] = map[string]any{"blocks.2#a/b:c?d": "m3xq5n2k7p4r6s2t"} })
+	if _, err := Decode(raw); err != nil {
+		t.Fatal(err)
+	}
+	raw = change(t, func(m map[string]any) { m["taps"] = map[string]any{"blocks.2#a b": "m3xq5n2k7p4r6s2t"} })
+	if _, err := Decode(raw); err == nil {
+		t.Fatal("took a place with a space")
+	}
+}
+
 func change(t *testing.T, edit func(m map[string]any)) []byte {
 	t.Helper()
 	var m map[string]any
@@ -66,6 +77,7 @@ func TestASnapshotIsRefused(t *testing.T) {
 		"a ttl too short":        {func(m map[string]any) { m["ttl"] = 5 }, ErrMalformed},
 		"a ttl too long":         {func(m map[string]any) { m["ttl"] = MaxTTL + 1 }, ErrMalformed},
 		"no rev":                 {func(m map[string]any) { delete(m, "rev") }, ErrMalformed},
+		"a version below zero":   {func(m map[string]any) { m["version"] = -1 }, ErrMalformed},
 		"a tree that is a list":  {func(m map[string]any) { m["tree"] = []any{1} }, ErrMalformed},
 		"a tree of version 2":    {func(m map[string]any) { m["tree"] = map[string]any{"version": 2} }, ErrMalformed},
 		"no tree":                {func(m map[string]any) { delete(m, "tree") }, ErrMalformed},
