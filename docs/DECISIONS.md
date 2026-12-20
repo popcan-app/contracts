@@ -259,3 +259,14 @@ request keeps the ALPN set and its keys changing together. Handshakes stay anony
 stalled handshakes can still delay a connection by at most 10 seconds at a time. The answer keeps its shape, so the
 version moves to 3 for both sides at once.
 
+
+## 20. The phone home-screen contract lives here, read leniently (2026-12-20)
+
+A phone app that draws Popcan widgets on the home screen is a third reader of the server's answers, so the snapshot it
+reads (`GET /api/v1/widgets/{id}/render`) and the paths its links open get a package of their own, `phone`, next to
+the server-to-portal contracts. The widget tree inside stays raw JSON checked only for its schema version: its schema
+is the label kit's and popcan's `widgetdef`, and copying it here would give it two owners. Unlike the signed
+documents, `Decode` skips unknown fields: a phone app stays installed for months while the server updates every week,
+so optional fields come without a new `v`. Links carry a path, never a URL: the server cannot know the origin a phone
+reaches it by (LAN, relay, a DDNS name), and a host taken from the request would let whoever answers name another
+one. `ParsePath` is the one check of an App Link or a link's path, fuzzed with the snapshot and resolve decoders.

@@ -2,7 +2,8 @@
 
 The contracts between Popcan's self-hosted server and the maintainer's portal: identity, signatures, the ingest
 batch, the content bundle, per-ID state, the pay token, the join protocol between servers, relay tickets and the
-dynamic DNS contract for `cans.page`. Public, Apache-2.0, standard library only.
+dynamic DNS contract for `cans.page`, and the snapshot a phone app draws its home-screen widgets from. Public,
+Apache-2.0, standard library only.
 
 | Package | What |
 | --- | --- |
@@ -14,6 +15,7 @@ dynamic DNS contract for `cans.page`. Public, Apache-2.0, standard library only.
 | `join` | The server-to-server join protocol `popcan/join/1`: sync token, commit-reveal handshake, emoji SAS, signed accept |
 | `relay` | Relay tickets, edge ticket-key certificates and ticket requests (binary, signed), the `POST /v2/relay/tickets` bodies |
 | `dns` | Dynamic DNS under `cans.page`: DNS key from the phrase, names, claims, record updates, public-unicast table, probes, address state |
+| `phone` | The phone home-screen contract: the widget snapshot a phone app draws, its links and their paths |
 | `contractstest` | A fake edge and fixtures for tests on both sides |
 
 `make check` is the gate. See [AGENTS.md](AGENTS.md) and [docs/](docs/).
