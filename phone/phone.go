@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"regexp"
 	"slices"
 	"strings"
@@ -118,11 +119,7 @@ func Decode(raw []byte) (Snapshot, error) {
 		return Snapshot{}, ErrTooLarge
 	}
 	var s Snapshot
-	d := json.NewDecoder(bytes.NewReader(raw))
-	if err := d.Decode(&s); err != nil {
-		return Snapshot{}, ErrMalformed
-	}
-	if d.More() {
+	if !decodeOne(raw, &s) {
 		return Snapshot{}, ErrMalformed
 	}
 	if err := s.Validate(); err != nil {
@@ -167,6 +164,15 @@ func (s Snapshot) Validate() error {
 		}
 	}
 	return nil
+}
+
+func decodeOne(raw []byte, v any) bool {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	if d.Decode(v) != nil {
+		return false
+	}
+	var rest json.RawMessage
+	return d.Decode(&rest) == io.EOF
 }
 
 func checkTree(raw json.RawMessage) error {
@@ -243,8 +249,7 @@ func DecodeResolved(raw []byte) (Resolved, error) {
 		return Resolved{}, ErrTooLarge
 	}
 	var r Resolved
-	d := json.NewDecoder(bytes.NewReader(raw))
-	if err := d.Decode(&r); err != nil || d.More() {
+	if !decodeOne(raw, &r) {
 		return Resolved{}, ErrMalformed
 	}
 	if err := r.Validate(); err != nil {

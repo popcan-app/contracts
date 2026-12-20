@@ -4,18 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"os"
 	"strings"
 	"testing"
 )
 
 func fixture(t testing.TB) []byte {
 	t.Helper()
-	raw, err := os.ReadFile("testdata/snapshot.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return bytes.TrimSpace(raw)
+	return bytes.TrimSpace(Example())
 }
 
 func TestTheFixtureIsAValidSnapshot(t *testing.T) {
@@ -25,6 +20,14 @@ func TestTheFixtureIsAValidSnapshot(t *testing.T) {
 	}
 	if s.Size != "s" || s.Frame.W != 172 || len(s.Links) != 1 || s.Links[0].Kind != KindPage {
 		t.Fatalf("decoded %+v", s)
+	}
+	if s.Taps["face.buttons.0"] != s.Links[0].ActionID {
+		t.Fatalf("the place of a face button is face.buttons.<index>: %v", s.Taps)
+	}
+	first := Example()
+	first[0] = 'x'
+	if Example()[0] != '{' {
+		t.Fatal("Example hands out its own bytes")
 	}
 }
 
@@ -98,8 +101,13 @@ func TestASnapshotIsRefused(t *testing.T) {
 			}
 		})
 	}
-	if _, err := Decode(append(fixture(t), []byte(" {}")...)); !errors.Is(err, ErrMalformed) {
-		t.Fatalf("trailing data: %v", err)
+	for _, tail := range []string{" {}", "]", "}", " ]", "x", "1"} {
+		if _, err := Decode(append(fixture(t), []byte(tail)...)); !errors.Is(err, ErrMalformed) {
+			t.Fatalf("trailing %q: %v", tail, err)
+		}
+	}
+	if _, err := Decode(append(fixture(t), []byte(" \n")...)); err != nil {
+		t.Fatalf("trailing space: %v", err)
 	}
 	if _, err := Decode(make([]byte, MaxSnapshot+1)); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("oversize: %v", err)
@@ -168,6 +176,8 @@ func TestDecodeResolved(t *testing.T) {
 		`{"kind":"page","path":"https://evil/pages/a/b"}`,
 		`{"kind":"page","path":"/pages/a/b","params":{"x":"a b"}}`,
 		`{"kind":"route","path":"/wallet"} {}`,
+		`{"kind":"route","path":"/wallet"}}`,
+		`{"kind":"route","path":"/wallet"}]`,
 	} {
 		if _, err := DecodeResolved([]byte(raw)); err == nil {
 			t.Fatalf("%s was taken", raw)

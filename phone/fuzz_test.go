@@ -9,11 +9,15 @@ import (
 func FuzzDecode(f *testing.F) {
 	f.Add(fixture(f))
 	f.Add([]byte(`{"v":1}`))
+	f.Add(append(fixture(f), ']'))
 	f.Add([]byte(``))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		s, err := Decode(raw)
 		if err != nil {
 			return
+		}
+		if !json.Valid(raw) {
+			t.Fatalf("took input that is not one JSON value: %q", raw)
 		}
 		again, err := json.Marshal(s)
 		if err != nil {
@@ -52,10 +56,14 @@ func FuzzParsePath(f *testing.F) {
 func FuzzDecodeResolved(f *testing.F) {
 	f.Add([]byte(`{"kind":"page","path":"/pages/a/b","params":{"id":"1"}}`))
 	f.Add([]byte(`{"kind":"route","path":"/wallet"}`))
+	f.Add([]byte(`{"kind":"route","path":"/wallet"}}`))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		r, err := DecodeResolved(raw)
 		if err != nil {
 			return
+		}
+		if !json.Valid(raw) {
+			t.Fatalf("took input that is not one JSON value: %q", raw)
 		}
 		if _, err := ParsePath(r.Path); err != nil {
 			t.Fatalf("took a path ParsePath refuses: %q", r.Path)

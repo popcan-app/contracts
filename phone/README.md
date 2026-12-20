@@ -18,13 +18,17 @@ and the links such a widget opens. No native app exists yet; this is the contrac
 - `size` is the size the tree was drawn in. A widget drawn by a view in fixed sizes answers the size it has when the
   one asked for is not among them.
 - `frame` is the box of that size on that platform, the label kit's `facePlatforms` (`FrameOf`).
-- `taps` names the action id of everything that can be pressed, by its place in the tree (printable ASCII, at most 256 characters, since an item's own id is part of it). A press without a page goes
-  to `POST /api/v1/widgets/{id}/tap` (`{action, version, key, size}`) with the owner's session.
+- `taps` names the action id of everything that can be pressed, by its place in the tree: a dotted path with list
+  indexes as numbers (`face.buttons.0`, `blocks.3`), and `#<item id>` for an item of a list, a gallery or a choice
+  (printable ASCII, at most 256 characters). At most 256 places; a server answers no snapshot for a widget with more.
+  A press without a page goes to `POST /api/v1/widgets/{id}/tap` (`{action, version, key, size}`) with the owner's
+  session.
 - `links` are the presses that open a page: `{actionId, kind: page|route, path}`. The phone opens `path` under the
   origin of the server it is paired with, as an Android App Link or iOS Universal Link; never another host.
 
 `Decode` skips fields it does not know, so the server may add optional ones without a new `v`; anything else that
-changes is a new `v`.
+changes is a new `v`. The answer is exactly one JSON value: anything after it but white space is refused, as it is by
+`DecodeResolved`.
 
 ## Paths
 
@@ -38,5 +42,6 @@ params, and the params apart. `DecodeResolved` checks that the two together are 
 ## Guarantees
 
 - Hostile input never panics: `FuzzDecode`, `FuzzParsePath`, `FuzzDecodeResolved`.
-- `testdata/snapshot.json` is a valid snapshot both sides use in tests.
+- `Example()` (`testdata/snapshot.json`) is a valid snapshot of a widget whose face has one button that opens a page.
+  The popcan server's tests define the same widget, draw it and compare its places and links with it.
 - No clock, no I/O.

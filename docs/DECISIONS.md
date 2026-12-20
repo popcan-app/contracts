@@ -270,3 +270,13 @@ documents, `Decode` skips unknown fields: a phone app stays installed for months
 so optional fields come without a new `v`. Links carry a path, never a URL: the server cannot know the origin a phone
 reaches it by (LAN, relay, a DDNS name), and a host taken from the request would let whoever answers name another
 one. `ParsePath` is the one check of an App Link or a link's path, fuzzed with the snapshot and resolve decoders.
+
+## 21. The phone snapshot is one JSON value, and its example is shared (2026-12-20, amends 20)
+
+`Decode` and `DecodeResolved` checked for data after the value with `Decoder.More`, which says nothing more is coming
+when the next byte is `]` or `}`, so `{…}]` was taken. Both now decode a second value and accept only the end of the
+input, and the fuzz targets check that whatever they take is valid JSON. The example snapshot named a face button
+`face.buttons[0]`, a form the server never writes (it writes `face.buttons.0`), and no server test read it; it is now
+exported as `Example()`, its tree holds the button its place names, and popcan's tests draw the same widget and compare
+places and links with it. `MaxTaps` stays 256: no home-screen frame shows more presses, and the server answers no
+snapshot (422) for a widget with more rather than one a phone refuses.
