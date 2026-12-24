@@ -26,7 +26,7 @@ Go module `github.com/popcan-app/contracts`. No binaries.
 ## Commands
 
 - `make check`: the gate (golangci-lint, vet, race tests, linux/amd64 and arm64 vet, build, `formula check`)
-- `make fuzz`: every fuzz target, 60 s each
+- `make fuzz`: every fuzz target, 60 s each; the CI fuzzes every target nightly in three shards (`scripts/fuzz-shard.sh`)
 
 ## Rules for this repository
 

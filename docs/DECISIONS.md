@@ -280,3 +280,10 @@ input, and the fuzz targets check that whatever they take is valid JSON. The exa
 exported as `Example()`, its tree holds the button its place names, and popcan's tests draw the same widget and compare
 places and links with it. `MaxTaps` stays 256: no home-screen frame shows more presses, and the server answers no
 snapshot (422) for a widget with more rather than one a phone refuses.
+
+## 22. The nightly fuzzing runs in three shards (2026-12-24)
+
+45 targets at 300 s each take 3 h 45 min, and the job may take 2 h, so every nightly run was cancelled and the later
+targets were never fuzzed in CI. Three jobs now share the targets, each with a fixed total of 90 minutes divided among
+its own (`scripts/fuzz-shard.sh`, as in popcan), at most 300 s per target. A new target makes the others shorter, not the
+job longer.
