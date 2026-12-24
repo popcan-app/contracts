@@ -307,3 +307,18 @@ The maintainer decided: Popcan servers do not join each other, and there is no h
 17 and 19 and the relay parts of 9 and 10. The withdrawn context strings are not used again for another message. `v`
 of the bundle stays 1: `relays` was optional, so a bundle without it keeps its bytes, and one that carries it is now
 refused like any unknown field. Nothing had launched.
+
+## 24. The call contract: full states, JSON Schemas beside the types (2026-12-25)
+
+The panel and later apps speak one protocol for calls, so it lives here as `calls`. The server owns a record per call
+and sends the whole state each time: a device that missed something is right again after the next message, and coming
+back, moving a call and taking over need no messages of their own beyond new sound. A request that brings sound is
+answered only when the sound works, so nothing changes for the caller when it does not.
+
+Its readers are not all written in Go, so this package has JSON Schemas; no schema library is needed, because a small
+checker in the tests knows the keywords used and refuses others. The rules between fields stay in `Validate`. As with the
+phone contract, unknown fields are skipped; end reasons, codes, rights and actions are open lists for the reader and
+closed ones for the writer, because an installed app is older than its server.
+
+A call that belongs to a wait for a code carries neither number nor name, whatever the mode of the wait: the code may be
+the number, and one rule that can be checked on the record itself is safer than one that depends on the wait.

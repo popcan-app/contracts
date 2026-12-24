@@ -13,6 +13,7 @@ Apache-2.0, standard library only.
 | `paytoken` | The short-lived token an instance signs to prove ownership on the payment site |
 | `dns` | Dynamic DNS under `cans.page`: DNS key from the phrase, names, claims, record updates, public-unicast table, probes, address state |
 | `phone` | The phone home-screen contract: the widget snapshot a phone app draws, its links and their paths |
+| `calls` | Calls on a device: messages, states and rules between the server and the panel or an app, with JSON Schemas and examples |
 | `contractstest` | A fake edge and fixtures for tests on both sides |
 
 `make check` is the gate. See [AGENTS.md](AGENTS.md) and [docs/](docs/).

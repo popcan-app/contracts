@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Popcan calls: messages of a device",
+  "description": "Fields that are not listed here are allowed and skipped. Rules between fields are in the package README and in Validate.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/hello"
+    },
+    {
+      "$ref": "#/$defs/dial"
+    },
+    {
+      "$ref": "#/$defs/answer"
+    },
+    {
+      "$ref": "#/$defs/decline"
+    },
+    {
+      "$ref": "#/$defs/hangup"
+    },
+    {
+      "$ref": "#/$defs/listen"
+    },
+    {
+      "$ref": "#/$defs/take"
+    },
+    {
+      "$ref": "#/$defs/media"
+    },
+    {
+      "$ref": "#/$defs/hold"
+    },
+    {
+      "$ref": "#/$defs/mute"
+    },
+    {
+      "$ref": "#/$defs/record"
+    },
+    {
+      "$ref": "#/$defs/keys"
+    },
+    {
+      "$ref": "#/$defs/say"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "random": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    },
+    "req": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "sdp": {
+      "type": "string",
+      "maxLength": 32768,
+      "pattern": "^v=0\\r?\\n"
+    },
+    "confirm": {
+      "type": "string",
+      "enum": [
+        "premium",
+        "shared",
+        "satellite",
+        "short"
+      ]
+    },
+    "hello": {
+      "type": "object",
+      "required": [
+        "type",
+        "v",
+        "id"
+      ],
+      "properties": {
+        "type": {
+          "const": "hello"
+        },
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/random"
+        }
+      }
+    },
+    "dial": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "key",
+        "line",
+        "to",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "const": "dial"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "key": {
+          "$ref": "#/$defs/random"
+        },
+        "line": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[+(). -]*[0-9*#][0-9+*#(). -]*$",
+          "maxLength": 64
+        },
+        "sdp": {
+          "$ref": "#/$defs/sdp"
+        },
+        "confirmed": {
+          "$ref": "#/$defs/confirm"
+        }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "const": "answer"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "sdp": {
+          "$ref": "#/$defs/sdp"
+        },
+        "end": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "decline": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call"
+      ],
+      "properties": {
+        "type": {
+          "const": "decline"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "hangup": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call"
+      ],
+      "properties": {
+        "type": {
+          "const": "hangup"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "listen": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "const": "listen"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "sdp": {
+          "$ref": "#/$defs/sdp"
+        }
+      }
+    },
+    "take": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "const": "take"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "sdp": {
+          "$ref": "#/$defs/sdp"
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "const": "media"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "sdp": {
+          "$ref": "#/$defs/sdp"
+        }
+      }
+    },
+    "hold": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "on"
+      ],
+      "properties": {
+        "type": {
+          "const": "hold"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mute": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "on"
+      ],
+      "properties": {
+        "type": {
+          "const": "mute"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "on"
+      ],
+      "properties": {
+        "type": {
+          "const": "record"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      }
+    },
+    "keys": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "keys"
+      ],
+      "properties": {
+        "type": {
+          "const": "keys"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "keys": {
+          "type": "string",
+          "pattern": "^[0-9*#A-D]{1,32}$"
+        }
+      }
+    },
+    "say": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "say"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

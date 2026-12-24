@@ -3,6 +3,7 @@
 `id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses only `id` (to check the `into`
 of a merged answer) and `contractstest` uses it. `bundle` also uses `id` to compare IDs and derive cohorts.
 `dns` uses `id` (key derivation, framing, weak keys), `sign` (its contexts) and `bundle` (canonical JSON).
+`calls` and `phone` import no other package here.
 Nothing imports outside the standard library.
 
 Trust boundaries (SEC-2): every `Decode*`/`Parse*`/`Verify*`/`Open*` function, `ingest.Inflate` and

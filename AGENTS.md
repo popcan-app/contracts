@@ -16,6 +16,7 @@ Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a 
 - `dns`: the DNS key, names, claims, record updates, the public-unicast range table (`dns/ranges.txt`), probes and address state
 - `export`: the export request body, the sealed export document (HPKE to a per-request recipient key) and the signed export read
 - `phone`: the widget snapshot a phone app draws on its home screen, its links and the paths they open
+- `calls`: the messages, states and rules between the server and a device that takes calls
 - `contractstest`: an in-process fake edge and fixtures both sides use in tests
 - `testdata/` beside each package: golden files and fuzz seeds
 

@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Popcan calls: messages of the server",
+  "description": "Fields that are not listed here are allowed and skipped. Rules between fields are in the package README and in Validate. A value with a pattern and examples is an open list: a device treats a value it does not know as the README says.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/welcome"
+    },
+    {
+      "$ref": "#/$defs/state"
+    },
+    {
+      "$ref": "#/$defs/media"
+    },
+    {
+      "$ref": "#/$defs/ok"
+    },
+    {
+      "$ref": "#/$defs/error"
+    },
+    {
+      "$ref": "#/$defs/caption"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "random": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16,64}$"
+    },
+    "req": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "time": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "sdp": {
+      "type": "string",
+      "maxLength": 32768,
+      "pattern": "^v=0\\r?\\n"
+    },
+    "confirm": {
+      "type": "string",
+      "enum": [
+        "premium",
+        "shared",
+        "satellite",
+        "short"
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "calls",
+        "perDevice",
+        "message",
+        "say",
+        "soundMs",
+        "returnMs",
+        "callMs"
+      ],
+      "properties": {
+        "calls": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "perDevice": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "message": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "say": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "soundMs": {
+          "$ref": "#/$defs/time"
+        },
+        "returnMs": {
+          "$ref": "#/$defs/time"
+        },
+        "callMs": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "line",
+            "app"
+          ]
+        },
+        "line": {
+          "$ref": "#/$defs/id"
+        },
+        "app": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$",
+          "minLength": 1
+        }
+      }
+    },
+    "holder": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "device",
+            "agent",
+            "wait",
+            "voicemail"
+          ]
+        },
+        "you": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        "task": {
+          "$ref": "#/$defs/id"
+        },
+        "site": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        }
+      }
+    },
+    "endReason": {
+      "type": "string",
+      "pattern": "^[a-z]{1,32}$",
+      "examples": [
+        "hangup",
+        "remote",
+        "declined",
+        "missed",
+        "voicemail",
+        "cancelled",
+        "busy",
+        "rejected",
+        "unanswered",
+        "lost",
+        "silent",
+        "limit",
+        "signedout",
+        "failed"
+      ]
+    },
+    "action": {
+      "type": "string",
+      "pattern": "^[a-z]{1,32}$",
+      "examples": [
+        "answer",
+        "decline",
+        "hangup",
+        "listen",
+        "take",
+        "media",
+        "hold",
+        "mute",
+        "record",
+        "keys",
+        "say"
+      ]
+    },
+    "call": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "direction",
+        "state",
+        "started",
+        "recording",
+        "notice",
+        "may"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "number": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        "wait": {
+          "$ref": "#/$defs/id"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "ringing",
+            "connecting",
+            "active",
+            "reconnecting",
+            "ended"
+          ]
+        },
+        "by": {
+          "$ref": "#/$defs/holder"
+        },
+        "held": {
+          "type": "boolean"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "started": {
+          "$ref": "#/$defs/time"
+        },
+        "answered": {
+          "$ref": "#/$defs/time"
+        },
+        "until": {
+          "$ref": "#/$defs/time"
+        },
+        "ended": {
+          "$ref": "#/$defs/time"
+        },
+        "reason": {
+          "$ref": "#/$defs/endReason"
+        },
+        "recording": {
+          "type": "string",
+          "enum": [
+            "off",
+            "waiting",
+            "on",
+            "paused"
+          ]
+        },
+        "notice": {
+          "type": "string",
+          "enum": [
+            "none",
+            "playing",
+            "played",
+            "failed"
+          ]
+        },
+        "may": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        }
+      }
+    },
+    "wait": {
+      "type": "object",
+      "required": [
+        "id",
+        "line",
+        "mode",
+        "for",
+        "until"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "line": {
+          "$ref": "#/$defs/id"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "number",
+            "voice",
+            "unknown"
+          ]
+        },
+        "from": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        "for": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "agent"
+          ]
+        },
+        "task": {
+          "$ref": "#/$defs/id"
+        },
+        "site": {
+          "type": "string",
+          "maxLength": 253,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        "until": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "welcome": {
+      "type": "object",
+      "required": [
+        "type",
+        "v",
+        "time",
+        "limits",
+        "rights"
+      ],
+      "properties": {
+        "type": {
+          "const": "welcome"
+        },
+        "v": {
+          "const": 1
+        },
+        "time": {
+          "$ref": "#/$defs/time"
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        },
+        "rights": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{1,32}$",
+            "examples": [
+              "dial",
+              "listen"
+            ]
+          }
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "type",
+        "calls",
+        "waits"
+      ],
+      "properties": {
+        "type": {
+          "const": "state"
+        },
+        "calls": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/call"
+          }
+        },
+        "waits": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/wait"
+          }
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "call",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "const": "media"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "sdp": {
+          "$ref": "#/$defs/sdp"
+        }
+      }
+    },
+    "ok": {
+      "type": "object",
+      "required": [
+        "type",
+        "req"
+      ],
+      "properties": {
+        "type": {
+          "const": "ok"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "type",
+        "req",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "req": {
+          "$ref": "#/$defs/req"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z]{1,32}$",
+          "examples": [
+            "invalid",
+            "gone",
+            "taken",
+            "busy",
+            "full",
+            "sound",
+            "novoice",
+            "paused",
+            "emergency",
+            "confirm",
+            "refused",
+            "unset",
+            "consent",
+            "failed"
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/confirm"
+        }
+      }
+    },
+    "caption": {
+      "type": "object",
+      "required": [
+        "type",
+        "call"
+      ],
+      "properties": {
+        "type": {
+          "const": "caption"
+        },
+        "call": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z]{1,32}$",
+          "examples": [
+            "consent",
+            "unset",
+            "failed"
+          ]
+        }
+      }
+    }
+  }
+}

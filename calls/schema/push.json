@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Popcan calls: the push that says there is a call",
+  "description": "Nothing else may be added about the call: no name, number, line or site.",
+  "type": "object",
+  "required": [
+    "v",
+    "call",
+    "until"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "call": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "until": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  }
+}
