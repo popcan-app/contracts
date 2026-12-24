@@ -8,23 +8,21 @@ import (
 const (
 	FormatVersion = 1
 
-	MaxEnvelope    = 4 << 20
-	MaxCatalog     = 1000
-	MaxNews        = 200
-	MaxProviders   = 100
-	MaxPlans       = 50
-	MaxFlags       = 500
-	MaxEdges       = 32
-	MaxRelays      = 256
-	MaxRelayRegion = 32
-	MaxLocales     = 32
-	MaxVariants    = 8
-	MaxBadges      = 8
-	MaxRegions     = 300
-	MaxAmounts     = 8
-	MaxCohorts     = 16
-	MaxAssetBytes  = 32 << 20
-	MinContrast    = 3.0
+	MaxEnvelope   = 4 << 20
+	MaxCatalog    = 1000
+	MaxNews       = 200
+	MaxProviders  = 100
+	MaxPlans      = 50
+	MaxFlags      = 500
+	MaxEdges      = 32
+	MaxLocales    = 32
+	MaxVariants   = 8
+	MaxBadges     = 8
+	MaxRegions    = 300
+	MaxAmounts    = 8
+	MaxCohorts    = 16
+	MaxAssetBytes = 32 << 20
+	MinContrast   = 3.0
 
 	PathBundle = "/v2/bundle"
 )
@@ -51,7 +49,6 @@ type Bundle struct {
 	Flags      []Flag        `json:"flags"`
 	Banner     *Banner       `json:"banner,omitempty"`
 	Edges      []Edge        `json:"edges"`
-	Relays     []Relay       `json:"relays,omitempty"`
 }
 
 type Asset struct {
@@ -246,12 +243,6 @@ type Edge struct {
 	Weight int    `json:"weight"`
 }
 
-type Relay struct {
-	URL     string `json:"url"`
-	Region  string `json:"region"`
-	QADPort int    `json:"qadPort"`
-}
-
 func (Bundle) Kind() Kind { return KindBundle }
 
 func (b Bundle) Validate() error {
@@ -276,8 +267,6 @@ func (b Bundle) Validate() error {
 		return invalid("flags")
 	case len(b.Edges) > MaxEdges:
 		return invalid("edges")
-	case len(b.Relays) > MaxRelays:
-		return invalid("relays")
 	}
 	seen := map[string]bool{}
 	for _, a := range b.Catalog {
@@ -338,20 +327,6 @@ func (b Bundle) Validate() error {
 		}
 		if e.Weight < 1 || e.Weight > 1000 {
 			return invalid("edges.weight")
-		}
-	}
-	clear(seen)
-	for _, r := range b.Relays {
-		origin, ok := relayOrigin(r.URL)
-		if !ok || seen[origin] {
-			return invalid("relays.url")
-		}
-		seen[origin] = true
-		if !slugOK(r.Region) || len(r.Region) > MaxRelayRegion {
-			return invalid("relays.region")
-		}
-		if r.QADPort < 1 || r.QADPort > 65535 {
-			return invalid("relays.qadPort")
 		}
 	}
 	return nil

@@ -189,15 +189,6 @@ func OpenBundle(root ed25519.PublicKey, e Envelope, now time.Time) (Bundle, erro
 	if err := b.Validate(); err != nil {
 		return Bundle{}, err
 	}
-	if len(b.Relays) == 0 {
-		var fields map[string]json.RawMessage
-		if err := json.Unmarshal(payload, &fields); err != nil {
-			return Bundle{}, invalid("json")
-		}
-		if _, present := fields["relays"]; present {
-			return Bundle{}, invalid("relays")
-		}
-	}
 	if again, err := Marshal(b); err != nil || !bytes.Equal(again, payload) {
 		return Bundle{}, invalid("encoding")
 	}

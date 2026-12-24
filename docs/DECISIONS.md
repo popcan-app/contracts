@@ -71,6 +71,8 @@ second, say): that one service may then use Connect with protobuf, with its own 
 
 ## 8. The join protocol `popcan/join/1` (2026-12-05)
 
+Withdrawn by 23.
+
 The maintainer set the flow: the main server shows a sync token, the joining server dials it through the relay, both
 show the same four emoji and a short fingerprint derived from both keys, and the owner confirms by hand on the main
 server. Details taken without the maintainer, specified in `join/README.md`:
@@ -96,6 +98,8 @@ server. Details taken without the maintainer, specified in `join/README.md`:
 - `join` reuses `bundle.Canonical` for canonical JSON instead of a second copy (MOD-10).
 
 ## 9. Relay tickets and the DNS contract live here (2026-12-05)
+
+The parts about the relay are withdrawn by 23.
 
 The maintainer asked for the relay ticket format and the `cans.page` DNS contract in `contracts`, because the Popcan
 server and the portal both speak them. Details taken without the maintainer, specified in `relay/README.md` and
@@ -131,6 +135,8 @@ server and the portal both speak them. Details taken without the maintainer, spe
   cannot be carried in the per-ID state; the envelope that signs it is left to the DNS registry work.
 
 ## 10. Review of the relay and DNS contracts (2026-12-05)
+
+The parts about the relay are withdrawn by 23.
 
 Taken without the maintainer after review; refines decision 9 (the range-table and name clauses) and the relay map in
 the bundle.
@@ -175,6 +181,8 @@ Taken without the maintainer while building the portal's export results (portal 
   `sign.SignRequestAs`/`VerifyRequestAs`, so a captured batch or state read cannot be replayed as an export read.
 
 ## 12. The popcan-link command line and control socket are frozen in docs/LINK.md (2026-12-05)
+
+Withdrawn by 23.
 
 The portal's relay interop test runs a real iroh helper, and the Popcan server builds that helper. Freezing the part
 both sides touch (flags, key and ticket files, the `STATUS` answer) in contracts lets each side build without waiting
@@ -232,6 +240,8 @@ the same behaviour.
 
 ## 17. popcan-link v2: streams over the control socket (2026-12-09)
 
+Withdrawn by 23.
+
 Taken without the maintainer while building the helper. `ALLOW`, `ACCEPT` and `DIAL` join `STATUS`, and every answer
 says `"v":2`; `STATUS` gains `addrs`. Each QUIC stream is its own unix connection carrying one authenticated header line
 and then raw bytes: the server needs no multiplexer, half-close works, and a slow stream blocks only itself. The server
@@ -248,6 +258,8 @@ under Apache-2.0: anyone may build on the wire contracts. Outside contributors a
 (formula DECISIONS.md 31): the `make check` step and the `vuln` job were missing, and fuzzing ran on every push.
 
 ## 19. popcan-link v3: restricted ALPNs and per-remote caps (2026-12-09)
+
+Withdrawn by 23.
 
 A review showed that anyone with a relay ticket could fill the helper's 64 incoming connection slots, which were taken
 before the remote was known, and lock a joined server's main server out of `popcan/mesh/1`; incoming streams also
@@ -287,3 +299,11 @@ snapshot (422) for a widget with more rather than one a phone refuses.
 targets were never fuzzed in CI. Three jobs now share the targets, each with a fixed total of 90 minutes divided among
 its own (`scripts/fuzz-shard.sh`, as in popcan), at most 300 s per target. A new target makes the others shorter, not the
 job longer.
+
+## 23. No join protocol and no relay (2026-12-24)
+
+The maintainer decided: Popcan servers do not join each other, and there is no hosted relay. The packages `join` and
+`relay`, their four signing contexts, `docs/LINK.md` and the bundle's `relays` map are removed; this withdraws 8, 12,
+17 and 19 and the relay parts of 9 and 10. The withdrawn context strings are not used again for another message. `v`
+of the bundle stays 1: `relays` was optional, so a bundle without it keeps its bytes, and one that carries it is now
+refused like any unknown field. Nothing had launched.

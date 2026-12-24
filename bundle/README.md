@@ -40,13 +40,7 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
   prices in minor units and an optional per-plan `texts` map of `name` (80 characters, English required when the map
   is present)),
   `support` (amounts in minor units per region and currency, ascending), `flags` (rollout percent and hash-cohort
-  ranges), `banner`, `edges`, and `relays`, the relay map of the hosted iroh relay fleet: at most `MaxRelays` (256)
-  entries of `url`, `region` (a slug of at most 32 characters) and `qadPort` (1–65535, the UDP port of QUIC address
-  discovery). A relay `url` is an `https` origin: a lower-case DNS host name (no IP literal, no `localhost`), an
-  optional port without leading zeros, path empty or `/`, no query; two entries with the same host and port (443 when
-  absent) are refused. The field is optional: an empty map is omitted from the payload, so bundles sealed before it
-  existed open unchanged (`testdata/bundle-without-relays.json`), and `OpenBundle` refuses a payload that spells
-  `relays` out as `[]` or `null`, so one bundle has one signed encoding.
+  ranges), `banner` and `edges`.
 - `OpenBundle` refuses a payload that does not re-encode to the same bytes (field `encoding`): an optional field
   spelled out empty (`"tag":""`, `"name":""`, `"texts":null`) is dropped on encoding, so it would give one bundle
   two signed encodings. Bundles sealed before the hosting names, promo texts and news tags existed open unchanged.
