@@ -24,11 +24,12 @@ from the server. Times are milliseconds since 1970 on the server's clock, which 
    exactly one `ok` or `error`.
 
 A state is always complete and replaces the one before. Only the newest unsent state is kept, so a slow device skips
-some and must accept any jump between two states. If any other message does not fit, the server closes the connection.
+some and must accept any jump between two states. It lists at most 32 calls and 16 waits; when there are more calls, the
+oldest ended ones are left out first. If any other message does not fit, the server closes the connection.
 
 | Close code | Constant | When | The device |
 | --- | --- | --- | --- |
-| 4000 | `CloseInvalid` | no hello in time, or a message without a readable `req` | stops |
+| 4000 | `CloseInvalid` | no hello in time, another message before it, a second hello, or a message without a readable `req` | stops |
 | 4001 | `CloseVersion` | unknown version | stops, asks for a reload or an update |
 | 4002 | `CloseReplaced` | the same id connected again | stops and offers "Use here" |
 | 4003 | `CloseSignedOut` | the sign-in ended | stops |
@@ -81,6 +82,8 @@ would leave the server and the owner did not allow that), `failed` (anything els
 - The server answers with its own `media` and then waits up to 8 seconds until sound goes both ways, for `listen` until
   it reaches the device. Then comes `ok`; otherwise `error` `sound`, and everything is as before the request.
 - An incoming call is answered, and a number dialled, only after that. Voicemail, waits and agents answer at once.
+- While an incoming call is `connecting` nobody has answered it yet. `hangup` then refuses it like `decline`; if the
+  device goes away or is signed out, the call is `ringing` again for the others.
 - `take` and `media` replace the old sound only when the new one works. An agent loses voice and keypad first, then the
   device is connected; the other side stays on the line all the time.
 - A device stops listening by closing its sound. What a listening device sends is thrown away.
@@ -156,7 +159,8 @@ The call history keeps the same reason.
   reason; the device asks and sends the dial again with the reason in `confirmed`, every time. What an agent may dial is
   the server's own matter.
 - **Longest call:** 2 hours.
-- **Signing out** ends the connection, its sound and its call at once, as `signedout`.
+- **Signing out** ends the connection, its sound and its call at once, as `signedout`. An incoming call it was only
+  about to answer rings on.
 - **Waits.** A wait has a mode: `number` (the code is in the caller's number, never answered), `voice` (answered at
   once) or `unknown` (rings 8 seconds, then answered). It is open for at most 10 minutes; a call it answered lasts at most
   2 minutes until a device takes it; at most 10 calls a day on one line. `for` says whether it is the `owner`'s or an

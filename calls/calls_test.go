@@ -173,6 +173,7 @@ func serverRefusals() []refusal {
 		{"the name of a call for a code", "an agent has a call for a code", inCall(set("name", "123456")), ErrMalformed, true},
 		{"answered before it started", "reconnecting", inCall(set("answered", 1)), ErrMalformed, true},
 		{"active and never answered", "held while recorded", inCall(unset("answered")), ErrMalformed, true},
+		{"a wait for the device that ended before the answer", "reconnecting", inCall(set("until", 1)), ErrMalformed, true},
 		{"no end to reconnecting", "reconnecting", inCall(unset("until")), ErrMalformed, true},
 		{"ended for no reason", "ended", inCall(unset("reason")), ErrMalformed, true},
 		{"ended at no time", "ended", inCall(unset("ended")), ErrMalformed, true},
@@ -278,6 +279,18 @@ func TestTheWriterIsStrict(t *testing.T) {
 		if _, err := Encode(m); !errors.Is(err, ErrMalformed) {
 			t.Errorf("%s: %v", m.Type(), err)
 		}
+	}
+}
+
+func TestAnotherVersionIsNamedWhateverElseItChanged(t *testing.T) {
+	if _, err := DecodeDevice([]byte(`{"type":"hello","v":2,"id":{"tab":"x"}}`)); !errors.Is(err, ErrVersion) {
+		t.Errorf("hello: %v", err)
+	}
+	if _, err := DecodeServer([]byte(`{"type":"welcome","v":2,"time":"later"}`)); !errors.Is(err, ErrVersion) {
+		t.Errorf("welcome: %v", err)
+	}
+	if _, err := DecodePush([]byte(`{"v":2,"call":7}`)); !errors.Is(err, ErrVersion) {
+		t.Errorf("push: %v", err)
 	}
 }
 

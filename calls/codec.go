@@ -66,6 +66,13 @@ func open(raw []byte, limit int) (head, error) {
 	return h, nil
 }
 
+func anotherVersion(raw []byte) bool {
+	var h struct {
+		V int `json:"v"`
+	}
+	return json.Unmarshal(raw, &h) == nil && h.V != Version
+}
+
 // RequestOf is the request number of a device's message that DecodeDevice refused, so the server can answer it with an
 // error. It is 0 when there is none; then the server closes the connection.
 func RequestOf(raw []byte) int64 {
@@ -84,6 +91,9 @@ func DecodeDevice(raw []byte) (Message, error) {
 	}
 	switch h.Type {
 	case "hello":
+		if anotherVersion(raw) {
+			return nil, ErrVersion
+		}
 		return read[Hello](raw)
 	case "dial":
 		return read[Dial](raw)
@@ -122,6 +132,9 @@ func DecodeServer(raw []byte) (Message, error) {
 	}
 	switch h.Type {
 	case "welcome":
+		if anotherVersion(raw) {
+			return nil, ErrVersion
+		}
 		return read(raw, func(m *Welcome) { m.Rights = onlyKnown(m.Rights, Rights()) })
 	case "state":
 		return read(raw, func(m *State) {
@@ -194,6 +207,9 @@ func (p Push) Validate() error {
 func DecodePush(raw []byte) (Push, error) {
 	if len(raw) > MaxPush {
 		return Push{}, ErrTooLarge
+	}
+	if anotherVersion(raw) {
+		return Push{}, ErrVersion
 	}
 	var p Push
 	if !utf8.Valid(raw) || json.Unmarshal(raw, &p) != nil {
