@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "id": "scan-docs",
+  "rev": "sha256:4f0c2a9d1b7e3c55",
+  "version": 1766212800,
+  "ttl": 604800,
+  "platform": "android",
+  "size": "m",
+  "frame": {"w": 380, "h": 240, "tap": 48, "pill": 40, "paged": true, "radius": 28},
+  "accent": {"seed": "teal", "list": [null, true, 0.25]},
+  "tree": {
+    "version": 1,
+    "id": "scan-docs",
+    "title": "Documents",
+    "face": {
+      "palette": "paper",
+      "big": "3",
+      "label": "Scanned",
+      "buttons": [
+        {"label": "Scan", "action": "open:page:scan-docs/scan?mode=document"},
+        {"label": "Sort", "action": "scan-docs#sort"},
+        {"label": "Album", "action": "open:/album"}
+      ]
+    },
+    "blocks": [{"type": "hologram", "action": "open:sheet:scan-docs/last"}]
+  },
+  "taps": {
+    "face.buttons.0": "m3xq5n2k7p4r6s2t",
+    "face.buttons.1": "a2b3c4d5e6f7g2h3",
+    "face.buttons.2": "k7p4r6s2tm3xq5n2",
+    "blocks.0": "q5n2k7p4r6s2tm3x",
+    "blocks.0/long press": "a2b3c4d5e6f7g2h3",
+    "blocks.0.menu": "v2:run",
+    "blocks.0.swipe": {"left": "a2b3c4d5e6f7g2h3"}
+  },
+  "links": [
+    {"actionId": "m3xq5n2k7p4r6s2t", "kind": "page", "path": "/pages/scan-docs/scan?mode=document", "title": "Scan"},
+    {"actionId": "k7p4r6s2tm3xq5n2", "kind": "route", "path": "/album"},
+    {"actionId": "q5n2k7p4r6s2tm3x", "kind": "sheet", "path": "/pages/scan-docs/last"}
+  ]
+}

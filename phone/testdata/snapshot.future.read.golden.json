@@ -1,0 +1,57 @@
+{
+  "v": 1,
+  "id": "scan-docs",
+  "rev": "",
+  "version": 1766212800,
+  "ttl": 86400,
+  "platform": "android",
+  "size": "m",
+  "frame": {
+    "w": 360,
+    "h": 234,
+    "tap": 48,
+    "pill": 40,
+    "paged": false
+  },
+  "tree": {
+    "version": 1,
+    "id": "scan-docs",
+    "title": "Documents",
+    "face": {
+      "palette": "paper",
+      "big": "3",
+      "label": "Scanned",
+      "buttons": [
+        {
+          "label": "Scan",
+          "action": "open:page:scan-docs/scan?mode=document"
+        },
+        {
+          "label": "Sort",
+          "action": "scan-docs#sort"
+        },
+        {
+          "label": "Album",
+          "action": "open:/album"
+        }
+      ]
+    },
+    "blocks": [
+      {
+        "type": "hologram",
+        "action": "open:sheet:scan-docs/last"
+      }
+    ]
+  },
+  "taps": {
+    "face.buttons.0": "m3xq5n2k7p4r6s2t",
+    "face.buttons.1": "a2b3c4d5e6f7g2h3"
+  },
+  "links": [
+    {
+      "actionId": "m3xq5n2k7p4r6s2t",
+      "kind": "page",
+      "path": "/pages/scan-docs/scan?mode=document"
+    }
+  ]
+}

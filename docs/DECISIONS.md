@@ -440,3 +440,24 @@ writes it and strangers read it. Details taken without the maintainer:
   extends 27 to the keys of maps. Caps are checked before dropping, a dropped text must still be well-formed, and a text without `en`
   stays an error: showing nothing, or a language picked by chance, hides a mistake of the writer.
 - **Writers stay strict,** so a mistyped locale fails before it is signed instead of vanishing from every screen.
+
+## 33. An unknown value in a phone snapshot costs only itself (2026-12-30, amends 20 and 21)
+
+The maintainer decided that an unknown route must not take the widget with it. `Decode` skipped unknown fields but refused
+the whole snapshot for one unknown route, size or frame, so a server that learned one page would have emptied widgets of
+every app not yet updated. The rule of each field is the table in `phone/README.md`. Details taken without the maintainer:
+
+- **A link goes with its places.** Leaving out the link alone would leave a place in `taps` without one, which means "a press
+  for the server". So the places go too, and the reader sees no action at all.
+- **Hostile links are treated like unknown ones.** A reader cannot tell a later form from a trick, and neither is opened.
+- **Two links of one press lose both.** Taking the first or the only readable one could open the wrong page.
+- **Strict remain `v`, `id` and `tree`,** without which nothing true can be drawn, the caps, and JSON itself. Without a readable
+  `version` or `size` a press for the server is left out, because it would claim that the owner looked at something else.
+- **The app's own frame wins.** The numbers are a table both sides hold; a later kit may change them, and the app draws in
+  the box it has.
+- **Reading and writing are two functions.** `Check` and `Validate` are for the server and as strict as before; until now
+  `Decode` served both, which only works while they agree.
+- **`resolve` stays strict:** it is one link, so there is nothing to keep when it is wrong.
+- **`Decode` and `DecodeResolved` use `encoding/json/v2`** as every other reader here: a key given twice and names in another
+  case were still taken in this package.
+- `v` stays 1: no phone app exists.

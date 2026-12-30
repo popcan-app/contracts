@@ -33,5 +33,5 @@ Go module `github.com/popcan-app/contracts`. No binaries.
 
 - No dependency outside the Go standard library without a decision in `docs/DECISIONS.md`.
 - Every decoder of bytes that come from another machine has a fuzz target (TEST-7) and never panics (SEC-10).
-- Every signed output has a golden file (TEST-11); a change to a wire format is a version bump and a change to both consumers in the same piece of work (MOD-9). Bundle, state and export grow without a bump by the rules in `bundle/README.md`, "Growing the format"; a new closed list there needs its answer to an unknown value in the table and in the future documents of the tests.
+- Every signed output has a golden file (TEST-11); a change to a wire format is a version bump and a change to both consumers in the same piece of work (MOD-9). Bundle, state and export grow without a bump by the rules in `bundle/README.md`, "Growing the format"; a new closed list there needs its answer to an unknown value in the table and in the future documents of the tests. A phone snapshot grows by the table in `phone/README.md`; a new field there needs its row.
 - Every signature names its context string; two contexts never share a prefix (SEC-7).

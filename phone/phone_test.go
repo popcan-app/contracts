@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -44,12 +47,13 @@ func TestAPlaceNamesAnItemByItsOwnID(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw = change(t, func(m map[string]any) { m["taps"] = map[string]any{"blocks.2#a b": "m3xq5n2k7p4r6s2t"} })
-	if _, err := Decode(raw); err == nil {
-		t.Fatal("took a place with a space")
+	s, err := Decode(raw)
+	if err != nil || len(s.Taps) != 0 {
+		t.Fatalf("a place with a space: %v %v", s.Taps, err)
 	}
 }
 
-func change(t *testing.T, edit func(m map[string]any)) []byte {
+func change(t testing.TB, edit func(m map[string]any)) []byte {
 	t.Helper()
 	var m map[string]any
 	if err := json.Unmarshal(fixture(t), &m); err != nil {
@@ -64,34 +68,29 @@ func change(t *testing.T, edit func(m map[string]any)) []byte {
 }
 
 func TestASnapshotIsRefused(t *testing.T) {
-	link := func(path, kind string) func(m map[string]any) {
-		return func(m map[string]any) {
-			m["links"] = []any{map[string]any{"actionId": "m3xq5n2k7p4r6s2t", "kind": kind, "path": path}}
+	many := func(n int) map[string]any {
+		m := make(map[string]any, n)
+		for i := range n {
+			m[fmt.Sprintf("later %d", i)] = 7
 		}
+		return m
 	}
 	cases := map[string]struct {
 		edit func(m map[string]any)
 		want error
 	}{
 		"another version":        {func(m map[string]any) { m["v"] = 2 }, ErrVersion},
-		"an unknown platform":    {func(m map[string]any) { m["platform"] = "web" }, ErrMalformed},
-		"a wide size":            {func(m map[string]any) { m["size"] = "w" }, ErrMalformed},
-		"a frame of another one": {func(m map[string]any) { m["platform"] = "ios" }, ErrMalformed},
-		"a ttl too short":        {func(m map[string]any) { m["ttl"] = 5 }, ErrMalformed},
-		"a ttl too long":         {func(m map[string]any) { m["ttl"] = MaxTTL + 1 }, ErrMalformed},
-		"no rev":                 {func(m map[string]any) { delete(m, "rev") }, ErrMalformed},
-		"a version below zero":   {func(m map[string]any) { m["version"] = -1 }, ErrMalformed},
+		"no version":             {func(m map[string]any) { delete(m, "v") }, ErrVersion},
+		"a version as a text":    {func(m map[string]any) { m["v"] = "1" }, ErrVersion},
+		"no id":                  {func(m map[string]any) { delete(m, "id") }, ErrMalformed},
+		"an id that is a path":   {func(m map[string]any) { m["id"] = "../wallet" }, ErrMalformed},
 		"a tree that is a list":  {func(m map[string]any) { m["tree"] = []any{1} }, ErrMalformed},
 		"a tree of version 2":    {func(m map[string]any) { m["tree"] = map[string]any{"version": 2} }, ErrMalformed},
 		"no tree":                {func(m map[string]any) { delete(m, "tree") }, ErrMalformed},
-		"a web address":          {link("https://example.com/pages/a/b", KindPage), ErrMalformed},
-		"another host":           {link("//example.com/pages/a/b", KindPage), ErrMalformed},
-		"a kind that lies":       {link("/wallet", KindPage), ErrMalformed},
-		"a route not listed":     {link("/agent", KindRoute), ErrMalformed},
-		"an odd action id":       {func(m map[string]any) { m["taps"] = map[string]any{"face": "A B"} }, ErrMalformed},
-		"two links of one tap": {func(m map[string]any) {
-			l := map[string]any{"actionId": "m3xq5n2k7p4r6s2t", "kind": KindRoute, "path": "/wallet"}
-			m["links"] = []any{l, l}
+		"a tree over its cap":    {func(m map[string]any) { m["tree"] = map[string]any{"version": 1, "x": strings.Repeat("x", MaxTree)} }, ErrMalformed},
+		"more taps, all unknown": {func(m map[string]any) { m["taps"] = many(MaxTaps + 1) }, ErrMalformed},
+		"more links, all unknown": {func(m map[string]any) {
+			m["links"] = slices.Repeat([]any{map[string]any{"kind": "later"}}, MaxLinks+1)
 		}, ErrMalformed},
 	}
 	for name, c := range cases {
@@ -108,6 +107,14 @@ func TestASnapshotIsRefused(t *testing.T) {
 	}
 	if _, err := Decode(append(fixture(t), []byte(" \n")...)); err != nil {
 		t.Fatalf("trailing space: %v", err)
+	}
+	for _, twice := range []string{
+		`"id":"scan-docs"`, `"size":"s"`, `"face.buttons.0":"m3xq5n2k7p4r6s2t"`, `"kind":"page"`, `"palette":"paper"`,
+	} {
+		raw := bytes.Replace(fixture(t), []byte(twice), []byte(twice+","+twice), 1)
+		if _, err := Decode(raw); !errors.Is(err, ErrMalformed) {
+			t.Fatalf("a key given twice, %s: %v", twice, err)
+		}
 	}
 	if _, err := Decode(make([]byte, MaxSnapshot+1)); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("oversize: %v", err)
@@ -152,7 +159,7 @@ func TestParsePath(t *testing.T) {
 		"/pages/a/b?a=1&b=1&c=1&d=1&e=1&f=1&g=1&h=1&i=1", "/pages/a/" + strings.Repeat("x", 65),
 		"/pages/a/b?id=" + strings.Repeat("x", 65), "/pages/a/b?id=1#x",
 	}
-	for _, p := range bad {
+	for _, p := range append(bad, hostilePaths...) {
 		if _, err := ParsePath(p); !errors.Is(err, ErrPath) {
 			t.Fatalf("%q was taken", p)
 		}
@@ -178,9 +185,16 @@ func TestDecodeResolved(t *testing.T) {
 		`{"kind":"route","path":"/wallet"} {}`,
 		`{"kind":"route","path":"/wallet"}}`,
 		`{"kind":"route","path":"/wallet"}]`,
+		`{"kind":"route","path":"/later"}`,
+		`{"kind":"later","path":"/wallet"}`,
+		`{"kind":"route"}`,
+		`{"kind":"route","path":"/wallet","path":"/stash"}`,
+		`{"kind":"route","path":"/wallet","params":7}`,
+		`{"kind":"page","path":"/pages/a/b","params":{"x":"1","y":7}}`,
+		`{"Kind":"route","Path":"/wallet"}`,
 	} {
-		if _, err := DecodeResolved([]byte(raw)); err == nil {
-			t.Fatalf("%s was taken", raw)
+		if r, err := DecodeResolved([]byte(raw)); err == nil || !reflect.DeepEqual(r, Resolved{}) {
+			t.Fatalf("%s was taken: %+v", raw, r)
 		}
 	}
 }

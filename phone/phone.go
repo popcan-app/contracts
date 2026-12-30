@@ -1,10 +1,9 @@
 package phone
 
 import (
-	"bytes"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
-	"io"
 	"regexp"
 	"slices"
 	"strings"
@@ -97,12 +96,14 @@ type Link struct {
 
 // Snapshot is what GET /api/v1/widgets/{id}/render answers.
 type Snapshot struct {
-	V   int    `json:"v"`
-	ID  string `json:"id"`
+	V  int    `json:"v"`
+	ID string `json:"id"`
+	// Rev is empty when a phone could not read it; compare with SameTree.
 	Rev string `json:"rev"`
 	// Version is the widget's updatedAt, which a press sends back as its version.
-	Version  int64  `json:"version"`
-	TTL      int    `json:"ttl"`
+	Version int64 `json:"version"`
+	TTL     int   `json:"ttl"`
+	// Platform, Size and Frame are empty when a phone does not know them: it then uses FrameOf what it asked for.
 	Platform string `json:"platform"`
 	Size     string `json:"size"`
 	Frame    Frame  `json:"frame"`
@@ -113,22 +114,7 @@ type Snapshot struct {
 	Links []Link            `json:"links"`
 }
 
-// Decode reads a snapshot. Fields it does not know are skipped, so the server may add optional ones without a new v.
-func Decode(raw []byte) (Snapshot, error) {
-	if len(raw) > MaxSnapshot {
-		return Snapshot{}, ErrTooLarge
-	}
-	var s Snapshot
-	if !decodeOne(raw, &s) {
-		return Snapshot{}, ErrMalformed
-	}
-	if err := s.Validate(); err != nil {
-		return Snapshot{}, err
-	}
-	return s, nil
-}
-
-// Validate checks a snapshot as Decode does, for the side that writes it.
+// Validate is for the side that writes a snapshot: every value has to be one this contract knows.
 func (s Snapshot) Validate() error {
 	if s.V != Version {
 		return ErrVersion
@@ -154,25 +140,17 @@ func (s Snapshot) Validate() error {
 	}
 	seen := make(map[string]bool, len(s.Links))
 	for _, l := range s.Links {
-		if !actionRe.MatchString(l.ActionID) || seen[l.ActionID] {
+		if !l.valid() || seen[l.ActionID] {
 			return ErrMalformed
 		}
 		seen[l.ActionID] = true
-		t, err := ParsePath(l.Path)
-		if err != nil || t.Kind != l.Kind {
-			return ErrMalformed
-		}
 	}
 	return nil
 }
 
-func decodeOne(raw []byte, v any) bool {
-	d := json.NewDecoder(bytes.NewReader(raw))
-	if d.Decode(v) != nil {
-		return false
-	}
-	var rest json.RawMessage
-	return d.Decode(&rest) == io.EOF
+func (l Link) valid() bool {
+	t, err := ParsePath(l.Path)
+	return err == nil && t.Kind == l.Kind && actionRe.MatchString(l.ActionID)
 }
 
 func checkTree(raw json.RawMessage) error {
@@ -182,7 +160,7 @@ func checkTree(raw json.RawMessage) error {
 	var head struct {
 		Version *int `json:"version"`
 	}
-	if raw[0] != '{' || json.Unmarshal(raw, &head) != nil || head.Version == nil || *head.Version != 1 {
+	if raw[0] != '{' || jsonv2.Unmarshal(raw, &head) != nil || head.Version == nil || *head.Version != 1 {
 		return ErrMalformed
 	}
 	return nil
@@ -243,13 +221,14 @@ type Resolved struct {
 	Params map[string]string `json:"params,omitempty"`
 }
 
-// DecodeResolved reads a resolve answer and checks it as ParsePath does.
+// DecodeResolved reads a resolve answer and checks it as ParsePath does. Unlike Decode it leaves nothing out: the answer
+// is one link, and half of it would open another page.
 func DecodeResolved(raw []byte) (Resolved, error) {
 	if len(raw) > MaxPath*4 {
 		return Resolved{}, ErrTooLarge
 	}
 	var r Resolved
-	if !decodeOne(raw, &r) {
+	if jsonv2.Unmarshal(raw, &r) != nil {
 		return Resolved{}, ErrMalformed
 	}
 	if err := r.Validate(); err != nil {
