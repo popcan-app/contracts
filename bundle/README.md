@@ -73,7 +73,7 @@ level and an unknown value in every list; the tests pin what a reader of today m
 ## Documents
 
 - `Bundle`: `v` 1, `version` (≥ 1, only grows), `channel`, `issuedAt`,
-  `catalog` (achievement definitions with every field of the portal plan 7.1: slug, version, category,
+  `catalog` (achievement definitions: slug, version, category,
   series, tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
   kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, an optional
   `preview` asset (a small flat rendering of the can texture for lists, also optional on each variant), tab icon,

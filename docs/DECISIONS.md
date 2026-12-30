@@ -14,7 +14,7 @@ The maintainer chose `pop1…`. Derivation keeps BIP39 and HKDF-SHA256 with info
 
 ## 3. Wire details settled while building phase 2 (2026-12-05)
 
-Taken without the maintainer, within the portal plan; each can be revisited by a later decision.
+Taken without the maintainer; each can be revisited by a later decision.
 
 - Request signatures cover the body bytes as sent (compressed when gzip-encoded), so an edge verifies before it
   inflates and the core re-verifies the stored bytes without re-encoding.

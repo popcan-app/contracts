@@ -1,7 +1,7 @@
 # paytoken
 
 The short-lived token an instance signs with its ID key so the payment site can show history, start a checkout or
-cancel a subscription for that ID (portal plan 6.4).
+cancel a subscription for that ID.
 
 ## Format
 
