@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	jsonv2 "encoding/json/v2"
 	"errors"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -127,7 +128,7 @@ func (s Snapshot) Validate() error {
 		return ErrMalformed
 	case s.TTL < MinTTL || s.TTL > MaxTTL || s.Version < 0:
 		return ErrMalformed
-	case len(s.Taps) > MaxTaps || len(s.Links) > MaxLinks:
+	case s.Links == nil || len(s.Taps) > MaxTaps || len(s.Links) > MaxLinks:
 		return ErrMalformed
 	}
 	if err := checkTree(s.Tree); err != nil {
@@ -256,7 +257,7 @@ func (r Resolved) Validate() error {
 		full += "?" + strings.Join(parts, "&")
 	}
 	t, err := ParsePath(full)
-	if err != nil || t.Kind != r.Kind || t.Path != r.Path {
+	if err != nil || t.Kind != r.Kind || t.Path != r.Path || !maps.Equal(t.Params, r.Params) {
 		return ErrMalformed
 	}
 	return nil

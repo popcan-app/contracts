@@ -192,6 +192,10 @@ func TestDecodeResolved(t *testing.T) {
 		`{"kind":"route","path":"/wallet","params":7}`,
 		`{"kind":"page","path":"/pages/a/b","params":{"x":"1","y":7}}`,
 		`{"Kind":"route","Path":"/wallet"}`,
+		`{"kind":"page","path":"/pages/a/b","params":{"a=1&b":"2"}}`,
+		`{"kind":"page","path":"/pages/a/b","params":{"a":"1&b=2"}}`,
+		`{"kind":"page","path":"/pages/a/b","params":{"":"1"}}`,
+		`{"kind":"page","path":"/pages/a/b","params":{"a":"1#x"}}`,
 	} {
 		if r, err := DecodeResolved([]byte(raw)); err == nil || !reflect.DeepEqual(r, Resolved{}) {
 			t.Fatalf("%s was taken: %+v", raw, r)

@@ -449,6 +449,8 @@ every app not yet updated. The rule of each field is the table in `phone/README.
 
 - **A link goes with its places.** Leaving out the link alone would leave a place in `taps` without one, which means "a press
   for the server". So the places go too, and the reader sees no action at all.
+- **So do the places around it.** No widget has a pressable place inside another today, but a later one may; the outer place would
+  take the press and do something else.
 - **Hostile links are treated like unknown ones.** A reader cannot tell a later form from a trick, and neither is opened.
 - **Two links of one press lose both.** Taking the first or the only readable one could open the wrong page.
 - **Strict remain `v`, `id` and `tree`,** without which nothing true can be drawn, the caps, and JSON itself. Without a readable
@@ -457,7 +459,8 @@ every app not yet updated. The rule of each field is the table in `phone/README.
   the box it has.
 - **Reading and writing are two functions.** `Check` and `Validate` are for the server and as strict as before; until now
   `Decode` served both, which only works while they agree.
-- **`resolve` stays strict:** it is one link, so there is nothing to keep when it is wrong.
+- **`resolve` stays strict:** it is one link, so there is nothing to keep when it is wrong. Its params are compared with what
+  `ParsePath` reads: a name such as `a=1&b` made a valid path when joined, and was handed on as one param.
 - **`Decode` and `DecodeResolved` use `encoding/json/v2`** as every other reader here: a key given twice and names in another
   case were still taken in this package.
 - `v` stays 1: no phone app exists.

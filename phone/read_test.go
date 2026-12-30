@@ -148,6 +148,43 @@ func TestALinkThatCannotBeRead(t *testing.T) {
 	}
 }
 
+func TestAPlaceAroundALostOneIsLostToo(t *testing.T) {
+	const lost = "k7p4r6s2tm3xq5n2"
+	tests := map[string]struct{ taps, want map[string]string }{
+		"a button on a pressable face": {
+			map[string]string{"face": other, "face.buttons.0": lost, "face.buttons.1": press},
+			map[string]string{"face.buttons.1": press},
+		},
+		"an item of a pressable block": {
+			map[string]string{"blocks.1": other, "blocks.1#a": lost, "blocks.1#b": other, "blocks.10": other},
+			map[string]string{"blocks.1#b": other, "blocks.10": other},
+		},
+		"items whose ids look nested": {
+			map[string]string{"blocks.1#a": other, "blocks.1#a.b": lost, "blocks.1#a#b": lost},
+			map[string]string{"blocks.1#a": other},
+		},
+		"a lost place around a good one": {
+			map[string]string{"blocks.1": lost, "blocks.1.blocks.0": other},
+			map[string]string{"blocks.1.blocks.0": other},
+		},
+		"nothing is left": {map[string]string{"face": other, "face.rows.0": lost}, nil},
+	}
+	for name, c := range tests {
+		t.Run(name, func(t *testing.T) {
+			s := mustDecode(t, change(t, func(m map[string]any) {
+				m["taps"] = c.taps
+				m["links"] = []any{
+					map[string]any{"actionId": lost, "kind": KindRoute, "path": "/album"},
+					map[string]any{"actionId": press, "kind": KindRoute, "path": "/wallet"},
+				}
+			}))
+			if !reflect.DeepEqual(s.Taps, c.want) {
+				t.Fatalf("taps %v", s.Taps)
+			}
+		})
+	}
+}
+
 func TestAFieldThatCannotBeRead(t *testing.T) {
 	frame, _ := FrameOf(PlatformAndroid, "s")
 	both := map[string]string{"face.buttons.0": press, "face.buttons.1": other}
@@ -216,6 +253,8 @@ func TestCheck(t *testing.T) {
 		"an unknown field":          func(m map[string]any) { m["later"] = 1 },
 		"an unknown field of frame": func(m map[string]any) { m["frame"].(map[string]any)["later"] = 1 },
 		"no links":                  func(m map[string]any) { delete(m, "links") },
+		"links null":                func(m map[string]any) { m["links"] = nil },
+		"taps null":                 func(m map[string]any) { m["taps"] = nil },
 		"an odd place":              func(m map[string]any) { m["taps"] = map[string]any{"a b": press} },
 		"an odd action":             func(m map[string]any) { m["taps"] = map[string]any{"a": "A B"} },
 		"two links of one press": func(m map[string]any) {

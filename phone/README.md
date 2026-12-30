@@ -48,6 +48,7 @@ would do something else.
 | `frame` | other numbers than `FrameOf`, malformed, missing | the reader's own `FrameOf(platform, size)` | the widget, laid out for the box this app knows |
 | `taps` | no object, missing | none | the widget; nothing can be pressed |
 | `taps`, one place | the place or its action id malformed | the place is left out | the widget; that place does nothing |
+| `taps`, places around one left out | `face` around `face.buttons.0`, `blocks.3` around `blocks.3#a` | they are left out too: they would take the press meant for the inner place and do something else | the widget; neither place does anything |
 | `links` | no list, missing | an empty list | the widget; a press on a link asks the server, see below |
 | `links[]`, one link | unknown `kind`, a `path` that `ParsePath` refuses (a page of a later version, or a hostile one), a `kind` that is not the path's | the link is left out **together with every place in `taps` that has its `actionId`** | the widget; that place does nothing |
 | `links[]` | two with one `actionId`, even if only one is good | both are left out with their places: either could be the wrong page | the widget; that place does nothing |
@@ -56,6 +57,8 @@ would do something else.
 
 - **A link left out is no action, never an empty address.** Its places are gone from `taps` too, so nothing is left that
   could open the start page or be sent to the server as another press. An app that reads the JSON itself does the same.
+- **Places that hold others end at `#`.** What follows is an item's id and may hold any character, so `blocks.3#a` is not around
+  `blocks.3#a.b`. An item with a pressable place inside it needs a new `v`.
 - **A press the server answers with a page** (a place in `taps` without a link): the app opens the answered path only if
   `ParsePath` takes it, else it does nothing.
 - **An empty `frame` is not a box of 0 by 0.** The app takes `FrameOf` of the platform and size it asked for.
@@ -84,7 +87,8 @@ A scheme, a host, a fragment, percent escapes, dots as a segment, control charac
 with one must still be refused.
 
 `GET /api/v1/open/resolve?t=<open: action>` answers `Resolved` (`{kind, path, params}`): the path without the
-params, and the params apart. `DecodeResolved` checks that the two together are a path `ParsePath` takes.
+params, and the params apart. `DecodeResolved` checks that the two together are a path `ParsePath` takes, and that it reads the same params out of it: a param
+whose name or value holds `&` or `=` is refused.
 
 It stays strict where `Decode` is not: the answer is one link and nothing else. Without a param, or with a kind it does not
 know, it would open another page than the one meant. On an error the app opens nothing; it never opens an empty path. Only

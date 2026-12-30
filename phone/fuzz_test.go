@@ -83,6 +83,7 @@ func FuzzParsePath(f *testing.F) {
 func FuzzDecodeResolved(f *testing.F) {
 	f.Add([]byte(`{"kind":"page","path":"/pages/a/b","params":{"id":"1"}}`))
 	f.Add([]byte(`{"kind":"route","path":"/wallet"}`))
+	f.Add([]byte(`{"kind":"page","path":"/pages/a/b","params":{"a=1&b":"2"}}`))
 	f.Add([]byte(`{"kind":"route","path":"/wallet"}}`))
 	f.Add([]byte(`{"kind":"route","path":"/later"}`))
 	f.Add([]byte(`{"kind":"route","path":"/wallet","path":"//evil.example"}`))
@@ -96,6 +97,11 @@ func FuzzDecodeResolved(f *testing.F) {
 		}
 		if _, err := ParsePath(r.Path); err != nil {
 			t.Fatalf("took a path ParsePath refuses: %q", r.Path)
+		}
+		for k, v := range r.Params {
+			if !keyRe.MatchString(k) || !valueRe.MatchString(v) {
+				t.Fatalf("took the param %q=%q", k, v)
+			}
 		}
 	})
 }

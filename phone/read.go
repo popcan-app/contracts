@@ -103,9 +103,11 @@ func (s *Snapshot) readPresses(w wire, served bool) bool {
 			opens[l.ActionID] = true
 		}
 	}
+	var gone []string
 	for place, raw := range taps {
 		id, _ := read[string](raw)
 		if !placeRe.MatchString(place) || !actionRe.MatchString(id) || !opens[id] && (named[id] > 0 || !served) {
+			gone = append(gone, place)
 			continue
 		}
 		if s.Taps == nil {
@@ -113,7 +115,26 @@ func (s *Snapshot) readPresses(w wire, served bool) bool {
 		}
 		s.Taps[place] = id
 	}
+	for _, place := range gone {
+		s.dropAround(place)
+	}
+	if len(s.Taps) == 0 {
+		s.Taps = nil
+	}
 	return true
+}
+
+// dropAround leaves out the places around one that was left out: they would take its press and do something else. The
+// id of an item may hold any character, so nothing after # is a place around another.
+func (s *Snapshot) dropAround(place string) {
+	for i, c := range []byte(place) {
+		if c == '.' || c == '#' {
+			delete(s.Taps, place[:i])
+		}
+		if c == '#' {
+			return
+		}
+	}
 }
 
 func read[T any](raw jsontext.Value) (T, bool) {
@@ -132,7 +153,9 @@ func Check(raw []byte) error {
 		return ErrTooLarge
 	}
 	var s, known Snapshot
-	if reader.Unmarshal(raw, &s) != nil || jsonv2.Unmarshal(raw, &known, jsonv2.RejectUnknownMembers(true)) != nil {
+	var w wire
+	if reader.Unmarshal(raw, &s) != nil || jsonv2.Unmarshal(raw, &known, jsonv2.RejectUnknownMembers(true)) != nil ||
+		jsonv2.Unmarshal(raw, &w) != nil || len(w.Taps) > 0 && w.Taps.Kind() == 'n' {
 		return ErrMalformed
 	}
 	return s.Validate()
