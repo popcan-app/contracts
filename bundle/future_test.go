@@ -74,6 +74,13 @@ func futureBundle(t testing.TB) []byte {
 			{"support", "regions", 0},
 			{"banner"},
 			{"banner", "texts", "en"},
+			{"models"},
+			{"models", "list", 0},
+			{"models", "list", 0, "prices", 0},
+			{"models", "list", 0, "prices", 0, "tiers", 0},
+			{"models", "sources", 0},
+			{"advice", 0},
+			{"advice", 0, "task"},
 		} {
 			at(m, path...)["laterField"] = news(len(path))
 		}
@@ -86,6 +93,12 @@ func futureBundle(t testing.TB) []byte {
 		at(m, "banner")["severity"] = "maintenance"
 		plan := at(m, "providers", 0, "plans", 0)
 		plan["diskKind"] = "ceph"
+		model := at(m, "models", "list", 0)
+		model["can"] = append(model["can"].([]any), "video")
+		model["levels"] = append([]any{"adaptive"}, model["levels"].([]any)...)
+		at(m, "models", "list", 2)["maker"] = "newcomer"
+		at(m, "advice", 1)["for"] = "film"
+		at(m, "advice", 2)["level"] = "adaptive"
 		weekly := maps.Clone(plan)
 		weekly["id"], weekly["period"] = "a2-weekly", "week"
 		provider := at(m, "providers", 0)
@@ -100,6 +113,8 @@ func futureBundleRead() Bundle {
 	b.News[0].Tag, b.News[0].Severity = "", SeverityInfo
 	b.Banner.Severity = SeverityInfo
 	b.Providers[0].Plans[0].DiskKind = ""
+	b.Models.List[2].Maker = "newcomer"
+	b.Advice = b.Advice[:1]
 	return b
 }
 

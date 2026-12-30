@@ -11,7 +11,7 @@ Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a 
 - `id`: phrase, key derivation, bech32m IDs
 - `sign`: signing contexts and request signatures; `sign/signtest`: the conformance suite for `sign.Signer`
 - `ingest`: batch envelope v2, labels of the server, the closed list of counters and gauges with bounds and rounding, models of a day
-- `bundle`: the signed content bundle, the root certificate chain, per-ID state
+- `bundle`: the signed content bundle with models, prices and advice, the root certificate chain, per-ID state
 - `paytoken`: the ownership token for the payment site
 - `export`: the export request body, the sealed export document (HPKE to a per-request recipient key) and the signed export read
 - `phone`: the widget snapshot a phone app draws on its home screen, its links and the paths they open

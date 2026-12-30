@@ -101,6 +101,42 @@ func News(newsID, tag string) bundle.News {
 	}
 }
 
+func Models(version int64) *bundle.Models {
+	cached, written := int64(200_000), int64(2_500_000)
+	return &bundle.Models{
+		Version: version, ChangedAt: Epoch(),
+		List: []bundle.Model{
+			{
+				Maker: "example", ID: "example-large", Name: "Example Large", Aliases: []string{"example-large-20261101"},
+				Context: 1_000_000, Can: []string{bundle.CanImages, bundle.CanTools}, Levels: []string{bundle.LevelLow, bundle.LevelHigh},
+				Prices: []bundle.Price{
+					{
+						From:  "2026-11-01",
+						Input: 2_000_000, Output: 10_000_000, CacheRead: &cached, CacheWrite: &written,
+						Tiers: []bundle.Tier{{Above: 200_000, Input: 4_000_000, Output: 15_000_000}},
+					},
+					{From: "2027-01-01", Input: 3_000_000, Output: 12_000_000, CacheRead: &cached},
+				},
+			},
+			{
+				Maker: "example", ID: "example-old", Name: "Example Old", Context: 128_000, Can: []string{bundle.CanTools}, Retired: true,
+				Prices: []bundle.Price{{From: "2026-11-01", Input: 500_000, Output: 1_500_000}},
+			},
+		},
+		Sources: []bundle.Source{{
+			Name: "Example Price List", URL: "https://prices.example.test", License: "MIT",
+			Copyright: "Copyright (c) 2026 Example", Notice: "MIT License\n\nCopyright (c) 2026 Example",
+		}},
+	}
+}
+
+func Advice() []bundle.Advice {
+	return []bundle.Advice{{
+		For: bundle.ForEveryday, Connection: bundle.ConnectionAnthropic, Model: "example-large", Ref: "example-large", Level: bundle.LevelLow,
+		Why: map[string]string{"en": "Good answers at a middling price."}, CheckedOn: "2026-12-01",
+	}}
+}
+
 func State(popID string, revision int64) bundle.State {
 	return bundle.State{
 		V:        bundle.FormatVersion,

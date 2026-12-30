@@ -61,6 +61,14 @@ func (b *Bundle) settle() error {
 			return err
 		}
 	}
+	if b.Models != nil {
+		if err := b.Models.Settle(); err != nil {
+			return err
+		}
+	}
+	if err := b.settleAdvice(); err != nil {
+		return err
+	}
 	if err := b.validate(true); err != nil {
 		return err
 	}

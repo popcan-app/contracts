@@ -43,6 +43,8 @@ type Bundle struct {
 	Providers []Provider    `json:"providers"`
 	Support   Support       `json:"support"`
 	Banner    *Banner       `json:"banner,omitempty"`
+	Models    *Models       `json:"models,omitempty"`
+	Advice    []Advice      `json:"advice,omitempty"`
 }
 
 type Asset struct {
@@ -289,7 +291,12 @@ func (b Bundle) validate(read bool) error {
 			return err
 		}
 	}
-	return nil
+	if b.Models != nil {
+		if err := b.Models.Validate(); err != nil {
+			return err
+		}
+	}
+	return b.validateAdvice()
 }
 
 func (a Asset) validate(field string) error {

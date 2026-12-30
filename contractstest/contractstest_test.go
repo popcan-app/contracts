@@ -280,6 +280,33 @@ func TestHostingAndNewsFixtures(t *testing.T) {
 	}
 }
 
+func TestBundleETag(t *testing.T) {
+	e := NewEdge(Config{})
+	b := Bundle(5)
+	b.Models, b.Advice = Models(1), Advice()
+	raw, err := Seal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.SetBundle(5, raw)
+	get := func(tag string) *httptest.ResponseRecorder {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, bundle.PathBundle, nil)
+		r.Header.Set("If-None-Match", tag)
+		return serve(e, r)
+	}
+	first := get("")
+	tag := first.Header().Get("ETag")
+	if first.Code != 200 || tag != bundle.ETag(first.Body.Bytes()) {
+		t.Fatalf("status %d, tag %s", first.Code, tag)
+	}
+	if w := get(tag); w.Code != 304 || w.Body.Len() != 0 || w.Header().Get("ETag") != tag {
+		t.Fatalf("held bundle: %d, %d bytes", w.Code, w.Body.Len())
+	}
+	if w := get(`"another"`); w.Code != 200 {
+		t.Fatalf("another bundle: %d", w.Code)
+	}
+}
+
 func TestState(t *testing.T) {
 	owner, stranger := ident(t, 1), ident(t, 2)
 	e := NewEdge(Config{})

@@ -8,7 +8,8 @@ import it from production code.
 `RootKey`, `BundleKey` and `CoreKey` are Ed25519 keys derived from fixed public seeds, and `Identity(n)` is a Popcan
 ID from fixed entropy. Anyone can recompute them, so they are worthless outside tests and must never be pinned or
 accepted anywhere real. `Cert` issues a fixture-root certificate valid 2026–2035, `Seal` seals a bundle or state with
-the fixture keys, `Bundle`, `State` and `Batch` build minimal valid documents, `Provider` and `News(id, tag)` build a hosting provider with names, promo and plan names and a tagged news item, `Epoch` is the fixed time
+the fixture keys, `Bundle`, `State` and `Batch` build minimal valid documents, `Models(version)` and `Advice()` build an
+invented price list with one line of advice, `Provider` and `News(id, tag)` build a hosting provider with names, promo and plan names and a tagged news item, `Epoch` is the fixed time
 (2026-12-05T10:00:00Z) and `BatchRequest` and `SignedGet` build signed requests. `SealExport` seals an export
 with the fixture keys; `ExportRequest` and `ExportRead` build the signed export request and read.
 
@@ -25,7 +26,7 @@ with the fixture keys; `ExportRequest` and `ExportRead` build the signed export 
 - `Batches()` returns what was stored, including the raw headers and wire body, which re-verify with
   `sign.VerifyStored`.
 - `GET /v2/bundle?since=n` serves the document set with `SetBundle(version, raw)`: 200, 304 when `version ≤ since`,
-  404 before one is set.
+  404 before one is set. Every answer carries `ETag` (`bundle.ETag`), and `If-None-Match` with it gives 304.
 - `GET /v2/ids/{id}/state` serves the document set with `SetState`, only to a request signed by that ID (401
   otherwise, 409 with `into` or 410 for an ID set with `Merge` or `Delete`, 404 when none is set).
 - `POST /v2/merges` checks both merge signatures (`sign.VerifyMerge`; a bad document is 422), answers 409/410 when the

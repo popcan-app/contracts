@@ -394,3 +394,23 @@ maintainer, specified in `ingest/README.md`:
 - **The same second goes.** Times are whole seconds; keeping a batch somebody wanted erased is worse than losing one, and
   the sender can sign the next batch a second later.
 - **No body.** There is nothing to choose, and a refused body leaves no field that somebody expects to work.
+
+## 30. Models, prices and advice are fields of the bundle (2026-12-30)
+
+The maintainer decided that a server gets prices and advice for models from the portal. Details taken without the
+maintainer, specified in `bundle/README.md`:
+
+- **Two optional fields, no document of their own.** A list of some fifty models takes about 20 KB; a second document would
+  need its own kind, version, guard against going back, and reader.
+- **Whole micro-dollars per million tokens.** No floating point in a signed document, and every price the makers publish is a
+  whole number of them.
+- **A tier prices the whole request.** Checked on the pages of Anthropic, OpenAI and Google on 2026-12-30 (addresses and words
+  in the README). They agree, so the format has one rule and no field for it.
+- **The reading rules are code** (`PriceAt`, `RatesFor`, `Cost`), because two readers that differ by a tier or a missing cache
+  price would show two costs for one request.
+- **Coming prices are listed ahead** with their first day, so that they start on time without a connection.
+- **A name belongs to one model,** and `other` to none, since `ingest` uses it for everything not on the list.
+- **Every list names its sources** with licence and notice, so that whoever passes the data on has them at hand. The
+  examples in this repository are invented.
+- **An advice with an unknown word is dropped whole;** an unknown ability or level only leaves the model's list.
+- `GET /v2/bundle` gets an `ETag`, so a reader can ask again without the whole download.

@@ -53,11 +53,14 @@ export, and let the core add to them without a new `v`:
   | `news[].tag` | `""`, untagged | Shown without a tag, found under "all" |
   | `providers[].plans[].diskKind` | `""` | The size is still right |
   | `providers[].plans[].period` | the plan is dropped, its provider stays | A price for an unknown period would be read wrongly |
+  | `models.list[].can[]`, `.levels[]` | the word is left out | The rest of the model is still right |
+  | `advice[].for`, `.connection`, `.level` | the line is dropped | Half of an advice would be another advice |
   | state `unlocks[].source` | `""` | An unlock is never taken away |
   | state `support.subscription` | `""`, nothing said | Neither active nor inactive is claimed |
   | `v`, `kind`, export `suite`, certificate `purpose` | the document is refused | They say how to read or trust all of it |
 
-- A dropped plan still counts towards the caps and must be valid in its other known fields.
+- `models.list[].maker` is an open list: an unknown maker is kept.
+- A dropped plan or line of advice still counts towards the caps and must be valid in its other known fields.
 - `Validate` and `Seal` are for writers and refuse unknown values, and `""` where a value is required. An opened document
   can therefore fail `Validate`; pass on the envelope as received, never seal an opened document again.
 - **A new `v` is needed** to widen a cap or a shape (a longer text, another form of locale), to stop writing a required
@@ -80,7 +83,9 @@ level and an unknown value in every list; the tests pin what a reader of today m
   which, once set in any locale, must be set in English; logo, badges, sort, promo code, referral URL, plans with
   prices in minor units and an optional per-plan `texts` map of `name` (80 characters, English required when the map
   is present)),
-  `support` (amounts in minor units per region and currency, ascending) and `banner`.
+  `support` (amounts in minor units per region and currency, ascending), `banner`, and optional `models` and `advice` (below).
+- `GET /v2/bundle` carries a strong `ETag`, `ETag(bytes)`: the first 32 hex digits of the SHA-256 of the answer. `ETagMatches`
+  reads `If-None-Match`; a match is answered 304.
 - `PathRedirect(provider, plan)` is the edge's referral redirect path `/r/{provider}/{plan}` for a provider slug and
   plan id; anything that is not a slug is refused (`false`), so the path never carries other segments or a query.
 - Assets are referenced by `sha256` (lower-case hex), `size` (1 byte to 32 MiB) and an `https` URL; consumers must
@@ -91,6 +96,70 @@ level and an unknown value in every list; the tests pin what a reader of today m
 - Tab icons (`ValidTabIcon`): one SVG path `d` of at most 2 KiB made only of path commands, numbers (at most 1000,
   six decimals) and separators, starting with a move and ending closed. Geometry inside the 24×24 box is the editor's
   check.
+
+## Models and their prices
+
+`models` is optional; without it nothing is known and a reader uses its own table.
+
+| Field | Rule |
+| --- | --- |
+| `version`, `changedAt` | of the list, not of the bundle; `version` only grows |
+| `list` | 1 to 200 models, ascending by `maker`, then `id` |
+| `list[].maker` | a slug of at most 32, for example `anthropic` |
+| `list[].id`, `.aliases[]` | names as in `ingest.ValidModel`, never `other`; at most 8 aliases, ascending; each name once in the whole list |
+| `list[].name` | shown, 1 to 80 characters |
+| `list[].context` | tokens, 1 to 10,000,000 |
+| `list[].can` | of `Abilities()`: `audio`, `images`, `pdf`, `thinking`, `tools`, `vectors`, in this order |
+| `list[].levels` | of `Levels()`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, in this order |
+| `list[].retired` | withdrawn by its maker; the price stays for a while |
+| `list[].prices` | 1 to 4, ascending by `from`, the first UTC day the price holds |
+| `prices[].tiers` | at most 2, ascending by `above` |
+| `sources` | 1 to 4: where the prices come from, with licence, copyright and the full text of the notice (at most 2,048 bytes) |
+
+All of `models` takes at most 256 KiB as canonical JSON. Money is a whole number of **micro-dollars per million tokens**,
+0 to 10,000,000,000: $2.50 per million is `2500000`.
+
+**Reading a price** (`Models.Find`, `Model.PriceAt`, `Price.RatesFor`, `Price.Cost`):
+
+- A model is found by its exact `id`, then by an alias; nothing is guessed from similar spelling.
+- The last price whose `from` is not after the present UTC day holds. If there is none, the model has no price yet.
+- **A tier applies to the whole request.** When a request has more input tokens than `above`, the highest such tier prices
+  all of its tokens, input and output, and not only those over the limit. Tokens read from and written to a cache count as
+  input; output does not count. Exactly `above` is still the lower price.
+- `cacheWrite` is the short lifetime of a cache, `cacheWrite1h` the one of an hour. A missing cache price is the input price of
+  the same tier (a missing `cacheWrite1h` is `cacheWrite`, if that is there), never free; `0` is free. A tier takes nothing from
+  the price around it.
+- The prices are those of the makers' standard global service: no priority, batch, region, storage or search.
+
+The rule for tiers is what the makers say. Read on 2026-12-30:
+
+| Maker | Page | Words |
+| --- | --- | --- |
+| Anthropic | `https://platform.claude.com/docs/en/about-claude/pricing`, "Long context pricing" | "a request whose prompt is over 100,000 tokens pays higher prices. A request’s prompt length counts all of its input tokens, including cache reads and cache writes. Each request is priced on its own" (Claude Haiku 5.5; the other current models have one price) |
+| OpenAI | `https://developers.openai.com/api/docs/models/gpt-6.2-sol`; GPT-5.6, 6 and 6.1 say the same in other words | "For requests with more than 272K input tokens, input and cache rates double and output costs 1.5 times the short-context rate for the full request." |
+| Google | `https://cloud.google.com/model-garden/pricing` | "If a query input context is longer than 200K tokens, all tokens (input and output) are charged at long context rates." |
+
+The pages of GPT-5.4, GPT-5.4 Pro and GPT-5.5 say "for the full session" instead of "for the full request"; whether later
+short requests of a session cost more too is not explained there, and this format does not express it. The pages of GPT-5.5
+Pro and GPT-6.3 Astra did not state the rule. Google's page for the
+Gemini API (`https://ai.google.dev/gemini-api/docs/pricing`) only lists "prompts > 200k tokens" without the rule. A maker who
+charged the higher price only for the part above the limit could not be written as a tier: a reader of today would price it
+wrongly, so that needs a new `v`.
+
+## Advice
+
+`advice` is optional: at most 64 lines, each the model somebody recommends for one purpose over one kind of connection.
+
+| Field | Rule |
+| --- | --- |
+| `for` | of `AdviceFor()`: `quick`, `everyday`, `hard` (one line per connection), `pictures`, `listen`, `speak` (up to three, best first) |
+| `connection` | of `Connections()`: the keys `anthropic`, `openai`, `gemini` and the plans `claude`, `codex`, `copilot`, `antigravity` |
+| `model` | what that connection is given, which may be a name only it knows; once per pair |
+| `ref` | optional: the `id` (no alias) of the model in `models`, not a retired one |
+| `level` | optional: the level of thinking; with `ref` one of that model's levels |
+| `why` | one line of at most 200 characters per locale, English required |
+| `task` | optional: the tokens of a usual task, for working out its cost. `input` counts all input, `cacheRead` the cached part of it |
+| `checkedOn` | the day somebody last checked the line |
 
 ## Guarantees
 

@@ -261,10 +261,13 @@ func (e *Edge) getBundle(w http.ResponseWriter, r *http.Request) {
 	e.mu.Lock()
 	raw, version := e.bundleRaw, e.bundleVersion
 	e.mu.Unlock()
+	if raw != nil {
+		w.Header().Set("ETag", bundle.ETag(raw))
+	}
 	switch {
 	case raw == nil:
 		http.NotFound(w, r)
-	case version <= since:
+	case version <= since, bundle.ETagMatches(r.Header.Get("If-None-Match"), bundle.ETag(raw)):
 		w.WriteHeader(http.StatusNotModified)
 	default:
 		w.Header().Set("Content-Type", "application/json")

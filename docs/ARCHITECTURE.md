@@ -1,7 +1,8 @@
 # Architecture
 
 `id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses `id` (to check the `into`
-of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs.
+of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs and `ingest`
+for the form of a model's name.
 `calls` and `phone` import no other package here.
 Nothing imports outside the standard library.
 

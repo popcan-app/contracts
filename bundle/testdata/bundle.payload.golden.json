@@ -1,4 +1,41 @@
 {
+  "advice": [
+    {
+      "checkedOn": "2026-12-01",
+      "connection": "anthropic",
+      "for": "everyday",
+      "level": "medium",
+      "model": "acme-large-2",
+      "ref": "acme-large-2",
+      "task": {
+        "cacheRead": 30000,
+        "input": 40000,
+        "output": 2000
+      },
+      "why": {
+        "de": "Gute Antworten zu mittlerem Preis.",
+        "en": "Good answers at a middling price."
+      }
+    },
+    {
+      "checkedOn": "2026-12-01",
+      "connection": "openai",
+      "for": "pictures",
+      "model": "picture-2",
+      "why": {
+        "en": "Sharp text in pictures."
+      }
+    },
+    {
+      "checkedOn": "2026-12-01",
+      "connection": "openai",
+      "for": "pictures",
+      "model": "picture-1",
+      "why": {
+        "en": "Cheaper."
+      }
+    }
+  ],
   "banner": {
     "severity": "warning",
     "texts": {
@@ -124,6 +161,99 @@
   ],
   "channel": "stable",
   "issuedAt": "2026-12-05T10:00:00Z",
+  "models": {
+    "changedAt": "2026-12-05T10:00:00Z",
+    "list": [
+      {
+        "aliases": [
+          "acme-large-2-20261101",
+          "acme-large-2.0"
+        ],
+        "can": [
+          "images",
+          "pdf",
+          "thinking",
+          "tools"
+        ],
+        "context": 1000000,
+        "id": "acme-large-2",
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "maker": "acme",
+        "name": "Acme Large 2",
+        "prices": [
+          {
+            "cacheRead": 200000,
+            "cacheWrite": 2500000,
+            "cacheWrite1h": 4000000,
+            "from": "2026-11-01",
+            "input": 2000000,
+            "output": 10000000,
+            "tiers": [
+              {
+                "above": 200000,
+                "cacheRead": 400000,
+                "input": 4000000,
+                "output": 15000000
+              }
+            ]
+          },
+          {
+            "cacheRead": 0,
+            "from": "2027-01-01",
+            "input": 3000000,
+            "output": 12000000
+          }
+        ]
+      },
+      {
+        "can": [
+          "tools"
+        ],
+        "context": 128000,
+        "id": "acme-old-1",
+        "maker": "acme",
+        "name": "Acme Old 1",
+        "prices": [
+          {
+            "from": "2026-11-01",
+            "input": 500000,
+            "output": 1500000
+          }
+        ],
+        "retired": true
+      },
+      {
+        "can": [
+          "vectors"
+        ],
+        "context": 8192,
+        "id": "example-vectors",
+        "maker": "example",
+        "name": "Example Vectors",
+        "prices": [
+          {
+            "from": "2026-11-01",
+            "input": 20000,
+            "output": 0
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "copyright": "Copyright (c) 2026 Example",
+        "license": "MIT",
+        "name": "Example Price List",
+        "notice": "MIT License\n\nCopyright (c) 2026 Example\n\nPermission is hereby granted.",
+        "url": "https://prices.example.test"
+      }
+    ],
+    "version": 12
+  },
   "news": [
     {
       "expiresAt": "2027-01-05T10:00:00Z",

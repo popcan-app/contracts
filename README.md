@@ -9,7 +9,7 @@ Apache-2.0, standard library only.
 | `id` | 12-word BIP39 phrase → HKDF-SHA256 → Ed25519; the public key in bech32m is the ID (`pop1…`) |
 | `sign` | Context-bound Ed25519 signatures and signed HTTP requests |
 | `ingest` | Batch envelope v2, the closed list of counters and gauges with bounds and rounding, models of a day |
-| `bundle` | The signed bundle (catalog, news, providers, support, banner), the root certificate chain, per-ID state |
+| `bundle` | The signed bundle (catalog, news, providers, support, banner, models with prices, advice), the root certificate chain, per-ID state |
 | `paytoken` | The short-lived token an instance signs to prove ownership on the payment site |
 | `phone` | The phone home-screen contract: the widget snapshot a phone app draws, its links and their paths |
 | `calls` | Calls on a device: messages, states and rules between the server and the panel or an app, with JSON Schemas and examples |
