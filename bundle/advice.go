@@ -76,6 +76,9 @@ func (b *Bundle) settleAdvice() error {
 		if err := settleOptional(&level, Levels(), "advice.level"); err != nil {
 			return err
 		}
+		if err := settleTexts(a.Why, "advice.why", whyOK); err != nil {
+			return err
+		}
 		if err := a.validateRest(); err != nil {
 			return err
 		}
@@ -143,8 +146,10 @@ func (a Advice) validateRest() error {
 	case a.Task != nil && !a.Task.ok():
 		return invalid("advice.task")
 	}
-	return texts(a.Why, "advice.why", func(s string) bool { return s != "" && shownOK(s, 200, false) })
+	return texts(a.Why, "advice.why", whyOK)
 }
+
+func whyOK(s string) bool { return s != "" && shownOK(s, 200, false) }
 
 func (t Task) ok() bool {
 	return t.Input >= 1 && t.Input <= MaxTask && t.Output >= 0 && t.Output <= MaxTask && t.CacheRead >= 0 && t.CacheRead <= t.Input

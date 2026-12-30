@@ -427,3 +427,16 @@ writes it and strangers read it. Details taken without the maintainer:
 - **OpenAPI 3.1,** since its schemas are JSON Schema and the small checker of `calls` can read them; it moved to
   `internal/jsonschema`. No dependency was added.
 - **No advice in it:** advice is written for the connections of Popcan.
+
+## 32. No channel, and a locale may name a script and a region (2026-12-30)
+
+- **`channel` leaves the bundle.** Every bundle said the same word and no reader decided anything by it. This supersedes
+  "`banner` and `channel` stay" of 26. A document that still carries the field is read as one with an unknown field. `v` stays 1:
+  nothing had launched.
+- **A locale is language, script, region,** in one spelling, so `zh-Hant-HK` can be written. The old form allowed one subtag of
+  two to eight letters or digits in any case, so `pt-BR` and `pt-br` were two texts for one reader. Folding the case in
+  readers was rejected: two keys that become one need a rule for which wins, and one spelling needs none.
+- **A reader drops a key that is no locale** instead of refusing the document, so a later form of locale needs no new `v`. This
+  extends 27 to the keys of maps. Caps are checked before dropping, a dropped text must still be well-formed, and a text without `en`
+  stays an error: showing nothing, or a language picked by chance, hides a mistake of the writer.
+- **Writers stay strict,** so a mistyped locale fails before it is signed instead of vanishing from every screen.

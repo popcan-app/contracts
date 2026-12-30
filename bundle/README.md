@@ -60,22 +60,44 @@ export, and let the core add to them without a new `v`:
   | state `support.subscription` | `""`, nothing said | Neither active nor inactive is claimed |
   | `v`, `kind`, export `suite`, certificate `purpose` | the document is refused | They say how to read or trust all of it |
 
+- **An odd locale costs only itself.** A key of a map of texts that is no locale ("Locales" below) is dropped with its text,
+  the rest of the document stays.
 - `models.list[].maker` is an open list: an unknown maker is kept.
 - A dropped plan or line of advice still counts towards the caps and must be valid in its other known fields.
 - `Validate` and `Seal` are for writers and refuse unknown values, and `""` where a value is required. An opened document
   can therefore fail `Validate`; pass on the envelope as received, never seal an opened document again.
-- **A new `v` is needed** to widen a cap or a shape (a longer text, another form of locale), to stop writing a required
+- **A new `v` is needed** to widen a cap or a shape (a longer text, more locales), to stop writing a required
   field, or to add a field that an old reader must not ignore.
 - **Certificates do not grow:** canonical JSON, no unknown fields, because a new field could limit what a key may sign.
 
 `testdata/bundle.future.*` and `state.future.*` are documents of an invented later version with unknown fields at every
 level and an unknown value in every list; the tests pin what a reader of today makes of them.
 
+## Locales
+
+The keys of `texts` (achievements, news, providers, plans, banner) and of `why` (advice) are locales: a language of two or
+three small letters, then optionally a script (`Hant`) and a region (`HK` or `419`), as in `en`, `pt-BR`, `es-419`, `zh-Hant`,
+`zh-Hant-HK`. Every map must hold `en`, to which a client falls back; a map holds at most `MaxLocales` (32) keys.
+
+- **There is one spelling:** `pt-BR`. `pt-br`, `pt_BR` and `EN` are no locales, so two spellings of one locale never meet: the
+  proper one stays, the others are dropped and never merged into it or read in its place. `zh-HK` and `zh-Hant-HK` are two
+  locales; the format does not know that they mean the same.
+- **The language itself is not checked against a list.** A well-formed locale nobody knows is kept; no client asks for it.
+- **Writers are strict:** `Validate` and `Seal` refuse a key that is no locale, so none is ever signed.
+- **Readers drop** a key that is no locale, whatever its form: a later form (`zh-Hant-HK-x-later`), another spelling, an empty
+  key. What they keep is what `Validate` would take.
+- **Caps count before anything is dropped.** More than 32 keys, or a key longer than 64 bytes, refuse the document.
+- **A dropped text must still be a text** of that map in type, shape and length, like a dropped plan; else the document is
+  refused. It asks for nothing in English: a promo title only under a dropped key is no promo title.
+- **A text nobody can read is an error.** When `en` is missing, also because it came as `EN` or `en-US`, or because nothing is left
+  after dropping, the document is refused with the field `….en`. This holds for the optional `texts` of a plan too, once the map is
+  there.
+- **A key given twice** refuses the document, also a key that would be dropped (`ErrPayload`).
+
 ## Documents
 
-- `Bundle`: `v` 1, `version` (≥ 1, only grows), `channel`, `issuedAt`,
-  `catalog` (achievement definitions: slug, version, category,
-  series, tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
+- `Bundle`: `v` 1, `version` (≥ 1, only grows), `issuedAt`, `catalog` (achievement definitions: slug, version, category, series,
+  tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
   kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, an optional
   `preview` asset (a small flat rendering of the can texture for lists, also optional on each variant), tab icon,
   variants), `news` (per-locale title and body, severity, publish and expiry times, image, and an optional

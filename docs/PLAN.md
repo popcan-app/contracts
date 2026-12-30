@@ -25,3 +25,5 @@
 10. The signed erasure of statistics that keeps the ID — done 2026-12-30 (DECISIONS 29).
 11. Models with prices, and advice, in the bundle — done 2026-12-30 (DECISIONS 30).
 12. The public API: the list of models, with an OpenAPI document (`publicapi`) — done 2026-12-30 (DECISIONS 31).
+13. `channel` removed from the bundle; locales with script and region, an odd one dropped by readers — done 2026-12-30
+   (DECISIONS 32).

@@ -51,11 +51,27 @@ func news(v any) object {
 	return object{"ratio": 0.25, "list": []any{nil, true, object{"deep": "x"}}, "value": v}
 }
 
+var textPaths = [][]any{
+	{"catalog", 0, "texts"},
+	{"news", 0, "texts"},
+	{"providers", 0, "texts"},
+	{"providers", 0, "plans", 0, "texts"},
+	{"banner", "texts"},
+	{"advice", 0, "why"},
+}
+
 func futureBundle(t testing.TB) []byte {
 	return edited(t, sampleBundle(), func(m object) {
 		m["themes"] = news("autumn")
 		m["schema"] = 1.5e3
 		m["Version"] = 1
+		m["channel"] = "stable"
+		for _, path := range textPaths {
+			texts := at(m, path...)
+			texts["zh-Hant-HK"] = texts["en"]
+			texts["zh-Hant-HK-x-later"] = texts["en"]
+			texts["de_DE"] = texts["en"]
+		}
 		for _, path := range [][]any{
 			{"catalog", 0},
 			{"catalog", 0, "texts", "en"},
@@ -115,6 +131,13 @@ func futureBundleRead() Bundle {
 	b.Providers[0].Plans[0].DiskKind = ""
 	b.Models.List[2].Maker = "newcomer"
 	b.Advice = b.Advice[:1]
+	const hongKong = "zh-Hant-HK"
+	b.Catalog[0].Texts[hongKong] = b.Catalog[0].Texts["en"]
+	b.News[0].Texts[hongKong] = b.News[0].Texts["en"]
+	b.Providers[0].Texts[hongKong] = b.Providers[0].Texts["en"]
+	b.Providers[0].Plans[0].Texts[hongKong] = b.Providers[0].Plans[0].Texts["en"]
+	b.Banner.Texts[hongKong] = b.Banner.Texts["en"]
+	b.Advice[0].Why[hongKong] = b.Advice[0].Why["en"]
 	return b
 }
 
@@ -177,6 +200,108 @@ func TestOpenFutureState(t *testing.T) {
 	}
 	if want := futureStateRead(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("future state reads as %+v", got)
+	}
+}
+
+func openEdited(t *testing.T, edit func(object)) (Bundle, error) {
+	t.Helper()
+	c := cert(t, rootKey, bundleKey, PurposeBundle)
+	return OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, edited(t, sampleBundle(), edit)), now)
+}
+
+func TestChannelIsAnUnknownField(t *testing.T) {
+	for _, v := range []any{"stable", "Not a slug!", 7, nil, object{"name": "beta"}} {
+		got, err := openEdited(t, func(m object) { m["channel"] = v })
+		if err != nil || !reflect.DeepEqual(got, sampleBundle()) {
+			t.Fatalf("channel %v: %v", v, err)
+		}
+	}
+	raw, err := Marshal(sampleBundle())
+	if err != nil || bytes.Contains(raw, []byte(`"channel"`)) {
+		t.Fatalf("a writer still names a channel: %v", err)
+	}
+}
+
+func TestOddLocaleCostsOnlyItself(t *testing.T) {
+	odd := []string{"", "EN", "pt-br", "pt_BR", "zh-hant-hk", "zh-Hant-HK-x-later", "ca-valencia", "en\u202e", "<b>", strings.Repeat("a", maxLocaleKey)}
+	for _, path := range textPaths {
+		got, err := openEdited(t, func(m object) {
+			texts := at(m, path...)
+			for _, key := range odd {
+				texts[key] = texts["en"]
+			}
+		})
+		if err != nil || !reflect.DeepEqual(got, sampleBundle()) {
+			t.Fatalf("%v: %v", path, err)
+		}
+	}
+	if _, err := openEdited(t, func(m object) {
+		delete(at(m, "providers", 0, "texts", "en"), "promoTitle")
+		at(m, "providers", 0, "texts")["de_DE"] = object{"description": "x", "promoTitle": "y"}
+	}); err != nil {
+		t.Fatalf("a dropped text asks for English: %v", err)
+	}
+}
+
+func TestLocalesReadersRefuse(t *testing.T) {
+	fields := []string{"catalog.texts", "news.texts", "providers.texts", "providers.plans.texts", "banner.texts", "advice.why"}
+	tests := []struct {
+		name   string
+		edit   func(object)
+		suffix string
+	}{
+		{"nothing left", func(m object) { m["en_US"] = m["en"]; delete(m, "en"); delete(m, "pt-BR") }, ".en"},
+		{"English only in another spelling", func(m object) { m["EN"] = m["en"]; delete(m, "en") }, ".en"},
+		{"English only with a region", func(m object) { m["en-GB"] = m["en"]; delete(m, "en") }, ".en"},
+		{"empty", func(m object) { clear(m) }, ""},
+		{"over the cap with keys to drop", func(m object) {
+			for i := range MaxLocales {
+				m["x-"+strings.Repeat("a", i)] = m["en"]
+			}
+		}, ""},
+		{"giant key", func(m object) { m[strings.Repeat("a", maxLocaleKey+1)] = m["en"] }, ""},
+		{"malformed text under a key to drop", func(m object) {
+			if _, plain := m["en"].(string); plain {
+				m["de_DE"] = "a\u202eb"
+				return
+			}
+			bad := maps.Clone(m["en"].(object))
+			for k := range bad {
+				bad[k] = "a\u202eb"
+			}
+			m["de_DE"] = bad
+		}, ""},
+	}
+	for _, tt := range tests {
+		for i, path := range textPaths {
+			_, err := openEdited(t, func(m object) { tt.edit(at(m, path...)) })
+			var fe *FieldError
+			if !errors.As(err, &fe) || fe.Field != fields[i]+tt.suffix {
+				t.Errorf("%s: err = %v, want field %s", tt.name, err, fields[i]+tt.suffix)
+			}
+		}
+	}
+}
+
+func TestWritersNeverSignAnOddLocale(t *testing.T) {
+	c := cert(t, rootKey, bundleKey, PurposeBundle)
+	for _, key := range []string{"zh-Hant-HK-x-later", "de_DE", "pt-br", "EN", "", "en\u202e"} {
+		for field, edit := range map[string]func(*Bundle){
+			"catalog.texts":         func(b *Bundle) { b.Catalog[0].Texts[key] = b.Catalog[0].Texts["en"] },
+			"news.texts":            func(b *Bundle) { b.News[0].Texts[key] = b.News[0].Texts["en"] },
+			"providers.texts":       func(b *Bundle) { b.Providers[0].Texts[key] = b.Providers[0].Texts["en"] },
+			"providers.plans.texts": func(b *Bundle) { b.Providers[0].Plans[0].Texts[key] = PlanText{Name: "x"} },
+			"banner.texts":          func(b *Bundle) { b.Banner.Texts[key] = b.Banner.Texts["en"] },
+			"advice.why":            func(b *Bundle) { b.Advice[0].Why[key] = b.Advice[0].Why["en"] },
+		} {
+			b := sampleBundle()
+			edit(&b)
+			_, err := Seal(bundleKey, c, b)
+			var fe *FieldError
+			if !errors.As(err, &fe) || fe.Field != field {
+				t.Errorf("%q in %s: %v", key, field, err)
+			}
+		}
 	}
 }
 
@@ -301,6 +426,10 @@ func TestOpenPayloadBytes(t *testing.T) {
 		{"known key again", front(`"version":99`), ErrPayload},
 		{"known key again, escaped", front(`"v\u0065rsion":99`), ErrPayload},
 		{"unknown key twice", front(`"zeta":1,"zeta":2`), ErrPayload},
+		{"channel twice", front(`"channel":"stable","channel":"stable"`), ErrPayload},
+		{"locale twice", bytes.Replace(payload, []byte(`"pt-BR":`), []byte(`"en":`), 1), ErrPayload},
+		{"locale twice, escaped", bytes.Replace(payload, []byte(`"pt-BR":`), []byte(`"e\u006e":`), 1), ErrPayload},
+		{"key to drop twice", bytes.Replace(payload, []byte(`"texts":{`), []byte(`"texts":{"de_DE":{},"de_DE":{},`), 1), ErrPayload},
 		{"key twice inside an unknown field", front(`"zeta":[{"a":1,"a":1}]`), ErrPayload},
 		{"invalid UTF-8 in an unknown field", front("\"zeta\":\"\xff\""), ErrPayload},
 		{"trailing data", append(bytes.Clone(payload), "{}"...), ErrPayload},

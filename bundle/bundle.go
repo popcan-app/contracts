@@ -36,7 +36,6 @@ func PathRedirect(provider, plan string) (string, bool) {
 type Bundle struct {
 	V         int           `json:"v"`
 	Version   int64         `json:"version"`
-	Channel   string        `json:"channel"`
 	IssuedAt  time.Time     `json:"issuedAt"`
 	Catalog   []Achievement `json:"catalog"`
 	News      []News        `json:"news"`
@@ -74,6 +73,10 @@ type Achievement struct {
 type Text struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
+}
+
+func (t Text) ok() bool {
+	return t.Title != "" && textOK(t.Title, 80, false) && textOK(t.Description, 80, false)
 }
 
 type Rule struct {
@@ -137,6 +140,10 @@ type NewsText struct {
 	Body  string `json:"body"`
 }
 
+func (t NewsText) ok() bool {
+	return t.Title != "" && textOK(t.Title, 120, false) && textOK(t.Body, 4000, true)
+}
+
 const (
 	SeverityInfo     = "info"
 	SeverityWarning  = "warning"
@@ -173,6 +180,11 @@ type ProviderText struct {
 	PromoText   string `json:"promoText,omitempty"`
 }
 
+func (t ProviderText) ok() bool {
+	return shownOK(t.Name, 80, false) && textOK(t.Description, 500, true) &&
+		shownOK(t.PromoTitle, 120, false) && shownOK(t.PromoText, 500, true)
+}
+
 type Plan struct {
 	ID         string              `json:"id"`
 	CPU        int                 `json:"cpu"`
@@ -207,6 +219,8 @@ type PlanText struct {
 	Name string `json:"name"`
 }
 
+func (t PlanText) ok() bool { return t.Name != "" && shownOK(t.Name, 80, false) }
+
 type Support struct {
 	SiteURL string          `json:"siteUrl"`
 	Regions []SupportRegion `json:"regions"`
@@ -232,6 +246,8 @@ type BannerText struct {
 	Text string `json:"text"`
 }
 
+func (t BannerText) ok() bool { return t.Text != "" && textOK(t.Text, 280, false) }
+
 func (Bundle) Kind() Kind { return KindBundle }
 
 func (b Bundle) Validate() error { return b.validate(false) }
@@ -242,8 +258,6 @@ func (b Bundle) validate(read bool) error {
 		return invalid("v")
 	case b.Version < 1:
 		return invalid("version")
-	case !slugOK(b.Channel):
-		return invalid("channel")
 	case !timeOK(b.IssuedAt):
 		return invalid("issuedAt")
 	case len(b.Catalog) > MaxCatalog:
@@ -359,9 +373,7 @@ func (a Achievement) validate(read bool) error {
 	case len(a.Variants) > MaxVariants:
 		return invalid("catalog.variants")
 	}
-	if err := texts(a.Texts, "catalog.texts", func(t Text) bool {
-		return t.Title != "" && textOK(t.Title, 80, false) && textOK(t.Description, 80, false)
-	}); err != nil {
+	if err := texts(a.Texts, "catalog.texts", Text.ok); err != nil {
 		return err
 	}
 	if err := a.CanTexture.validate("catalog.canTexture"); err != nil {
@@ -434,9 +446,7 @@ func (n News) validate() error {
 			return err
 		}
 	}
-	return texts(n.Texts, "news.texts", func(t NewsText) bool {
-		return t.Title != "" && textOK(t.Title, 120, false) && textOK(t.Body, 4000, true)
-	})
+	return texts(n.Texts, "news.texts", NewsText.ok)
 }
 
 func (p Provider) validate(read bool) error {
@@ -464,10 +474,7 @@ func (p Provider) validate(read bool) error {
 			return err
 		}
 	}
-	if err := texts(p.Texts, "providers.texts", func(t ProviderText) bool {
-		return shownOK(t.Name, 80, false) && textOK(t.Description, 500, true) &&
-			shownOK(t.PromoTitle, 120, false) && shownOK(t.PromoText, 500, true)
-	}); err != nil {
+	if err := texts(p.Texts, "providers.texts", ProviderText.ok); err != nil {
 		return err
 	}
 	en := p.Texts["en"]
@@ -525,7 +532,7 @@ func (pl Plan) validate(read bool) error {
 	if pl.Texts == nil {
 		return nil
 	}
-	return texts(pl.Texts, "providers.plans.texts", func(t PlanText) bool { return t.Name != "" && shownOK(t.Name, 80, false) })
+	return texts(pl.Texts, "providers.plans.texts", PlanText.ok)
 }
 
 func (s Support) validate() error {
@@ -576,5 +583,5 @@ func (b Banner) validate() error {
 	case !optionalTimeOK(b.Until):
 		return invalid("banner.until")
 	}
-	return texts(b.Texts, "banner.texts", func(t BannerText) bool { return t.Text != "" && textOK(t.Text, 280, false) })
+	return texts(b.Texts, "banner.texts", BannerText.ok)
 }

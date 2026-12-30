@@ -72,7 +72,7 @@ func sampleBundle() Bundle {
 	preview := asset(hashA + "-preview.webp")
 	nightPreview := asset(hashA + "-night-preview.webp")
 	return Bundle{
-		V: FormatVersion, Version: 18, Channel: "stable", IssuedAt: now,
+		V: FormatVersion, Version: 18, IssuedAt: now,
 		Catalog: []Achievement{{
 			Slug: "screen.rotations.1k", Version: 3, Category: "screen", Series: "rotations", Tier: 2,
 			Texts: map[string]Text{
@@ -485,7 +485,6 @@ func TestBundleValidate(t *testing.T) {
 		}, ""},
 		{"format version", func(b *Bundle) { b.V = 2 }, "v"},
 		{"version zero", func(b *Bundle) { b.Version = 0 }, "version"},
-		{"channel", func(b *Bundle) { b.Channel = "Stable" }, "channel"},
 		{"issued at zero", func(b *Bundle) { b.IssuedAt = time.Time{} }, "issuedAt"},
 		{"issued at with offset", func(b *Bundle) { b.IssuedAt = now.In(time.FixedZone("x", 3600)) }, "issuedAt"},
 		{"duplicate slug", func(b *Bundle) { b.Catalog[1].Slug = b.Catalog[0].Slug }, "catalog.slug"},
@@ -722,6 +721,19 @@ func FuzzDecodeEnvelope(f *testing.F) {
 	})
 }
 
+func TestLocaleOK(t *testing.T) {
+	for locale, want := range map[string]bool{
+		"en": true, "fil": true, "pt-BR": true, "es-419": true, "zh-Hant": true, "zh-Hant-HK": true, "sr-Latn-RS": true, "yue-Hant-HK": true,
+		"": false, "e": false, "engl": false, "EN": false, "pt-br": false, "PT-BR": false, "pt_BR": false, "zh-hant": false, "zh-HANT-HK": false,
+		"zh-HK-Hant": false, "zh-Hant-HK-x-later": false, "zh-Hant-Hans": false, "en-": false, "-en": false, "en--US": false, "en-Hant-": false,
+		"es-41": false, "es-4190": false, "ca-valencia": false, "en-US\n": false, "en US": false, "\u0435n": false, "en\u202e": false, "x-later": false,
+	} {
+		if got := localeOK(locale); got != want {
+			t.Errorf("localeOK(%q) = %v", locale, got)
+		}
+	}
+}
+
 func setProviderText(b *Bundle, locale string, edit func(*ProviderText)) {
 	t := b.Providers[0].Texts[locale]
 	edit(&t)
@@ -748,6 +760,11 @@ func FuzzOpenPayload(f *testing.F) {
 	f.Add(bytes.Replace(b, []byte(`"sort":1,"texts":{`), []byte(`"sort":1,"texts":{"de":{"name":""},`), 1), false)
 	f.Add(bytes.Replace(b, []byte(`"name":"Example Cloud"`), []byte(`"name":"\u200b"`), 1), false)
 	f.Add(bytes.Replace(b, []byte(`"name":"Example Cloud"`), []byte(`"name":"Example\u2028Cloud"`), 1), false)
+	f.Add(bytes.Replace(b, []byte(`{"banner"`), []byte(`{"channel":{"name":[null]},"banner"`), 1), false)
+	for _, key := range []string{"zh-Hant-HK", "zh-Hant-HK-x-later", "de_DE", "pt-br", "", "\\u202e", "e\\u006e", strings.Repeat("a", maxLocaleKey+1)} {
+		f.Add(bytes.ReplaceAll(b, []byte(`"pt-BR":`), []byte(`"`+key+`":`)), false)
+		f.Add(bytes.ReplaceAll(b, []byte(`"en":`), []byte(`"`+key+`":`)), false)
+	}
 	f.Fuzz(func(t *testing.T, payload []byte, state bool) {
 		kind := KindBundle
 		if state {

@@ -3,6 +3,7 @@ package bundle
 import (
 	"math"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -13,7 +14,11 @@ const (
 	maxSlug  = 64
 	maxURL   = 512
 	maxShort = 64
+
+	maxLocaleKey = 64
 )
+
+var localeRe = regexp.MustCompile(`^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$`)
 
 func slugOK(s string) bool {
 	if s == "" || len(s) > maxSlug {
@@ -31,30 +36,7 @@ func slugOK(s string) bool {
 	return true
 }
 
-func localeOK(s string) bool {
-	lang, region, hasRegion := strings.Cut(s, "-")
-	if len(lang) < 2 || len(lang) > 3 {
-		return false
-	}
-	for i := range len(lang) {
-		if lang[i] < 'a' || lang[i] > 'z' {
-			return false
-		}
-	}
-	if !hasRegion {
-		return true
-	}
-	if len(region) < 2 || len(region) > 8 {
-		return false
-	}
-	for i := range len(region) {
-		c := region[i]
-		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
-			return false
-		}
-	}
-	return true
-}
+func localeOK(s string) bool { return localeRe.MatchString(s) }
 
 func textOK(s string, maxRunes int, multiline bool) bool {
 	if !utf8.ValidString(s) || utf8.RuneCountInString(s) > maxRunes {

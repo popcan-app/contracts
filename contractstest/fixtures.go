@@ -72,7 +72,6 @@ func Bundle(version int64) bundle.Bundle {
 	return bundle.Bundle{
 		V:        bundle.FormatVersion,
 		Version:  version,
-		Channel:  "stable",
 		IssuedAt: Epoch(),
 		Support:  bundle.Support{SiteURL: "https://pay.example.test"},
 	}
