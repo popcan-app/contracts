@@ -3,6 +3,8 @@ package bundle
 import (
 	"slices"
 	"time"
+
+	"github.com/popcan-app/contracts/internal/check"
 )
 
 const (
@@ -27,7 +29,7 @@ const (
 func PathState(id string) string { return "/v2/ids/" + id + "/state" }
 
 func PathRedirect(provider, plan string) (string, bool) {
-	if !slugOK(provider) || !slugOK(plan) {
+	if !check.Slug(provider) || !check.Slug(plan) {
 		return "", false
 	}
 	return "/r/" + provider + "/" + plan, true
@@ -76,7 +78,7 @@ type Text struct {
 }
 
 func (t Text) ok() bool {
-	return t.Title != "" && textOK(t.Title, 80, false) && textOK(t.Description, 80, false)
+	return t.Title != "" && check.Text(t.Title, 80, false) && check.Text(t.Description, 80, false)
 }
 
 type Rule struct {
@@ -141,7 +143,7 @@ type NewsText struct {
 }
 
 func (t NewsText) ok() bool {
-	return t.Title != "" && textOK(t.Title, 120, false) && textOK(t.Body, 4000, true)
+	return t.Title != "" && check.Text(t.Title, 120, false) && check.Text(t.Body, 4000, true)
 }
 
 const (
@@ -181,8 +183,8 @@ type ProviderText struct {
 }
 
 func (t ProviderText) ok() bool {
-	return shownOK(t.Name, 80, false) && textOK(t.Description, 500, true) &&
-		shownOK(t.PromoTitle, 120, false) && shownOK(t.PromoText, 500, true)
+	return check.Shown(t.Name, 80, false) && check.Text(t.Description, 500, true) &&
+		check.Shown(t.PromoTitle, 120, false) && check.Shown(t.PromoText, 500, true)
 }
 
 type Plan struct {
@@ -219,7 +221,7 @@ type PlanText struct {
 	Name string `json:"name"`
 }
 
-func (t PlanText) ok() bool { return t.Name != "" && shownOK(t.Name, 80, false) }
+func (t PlanText) ok() bool { return t.Name != "" && check.Shown(t.Name, 80, false) }
 
 type Support struct {
 	SiteURL string          `json:"siteUrl"`
@@ -246,7 +248,7 @@ type BannerText struct {
 	Text string `json:"text"`
 }
 
-func (t BannerText) ok() bool { return t.Text != "" && textOK(t.Text, 280, false) }
+func (t BannerText) ok() bool { return t.Text != "" && check.Text(t.Text, 280, false) }
 
 func (Bundle) Kind() Kind { return KindBundle }
 
@@ -258,7 +260,7 @@ func (b Bundle) validate(read bool) error {
 		return invalid("v")
 	case b.Version < 1:
 		return invalid("version")
-	case !timeOK(b.IssuedAt):
+	case !check.Time(b.IssuedAt):
 		return invalid("issuedAt")
 	case len(b.Catalog) > MaxCatalog:
 		return invalid("catalog")
@@ -314,7 +316,7 @@ func (b Bundle) validate(read bool) error {
 }
 
 func (a Asset) validate(field string) error {
-	if len(a.SHA256) != 64 || a.Size < 1 || a.Size > MaxAssetBytes || !httpsOK(a.URL) {
+	if len(a.SHA256) != 64 || a.Size < 1 || a.Size > MaxAssetBytes || !check.HTTPS(a.URL) {
 		return invalid(field)
 	}
 	for i := range len(a.SHA256) {
@@ -344,23 +346,23 @@ func texts[T any](m map[string]T, field string, ok func(T) bool) error {
 func (a Achievement) validate(read bool) error {
 	unknownRule := read && a.Rule.Kind == ""
 	switch {
-	case !slugOK(a.Slug):
+	case !check.Slug(a.Slug):
 		return invalid("catalog.slug")
 	case a.Version < 1:
 		return invalid("catalog.version")
-	case !slugOK(a.Category):
+	case !check.Slug(a.Category):
 		return invalid("catalog.category")
-	case a.Series != "" && !slugOK(a.Series):
+	case a.Series != "" && !check.Slug(a.Series):
 		return invalid("catalog.series")
 	case a.Tier < 0 || a.Tier > 10:
 		return invalid("catalog.tier")
 	case !unknownRule && !slices.Contains(RuleKinds(), a.Rule.Kind):
 		return invalid("catalog.rule.kind")
-	case a.Rule.Metric != "" && !slugOK(a.Rule.Metric), !unknownRule && a.Rule.Kind != RuleEvent && a.Rule.Metric == "":
+	case a.Rule.Metric != "" && !check.Slug(a.Rule.Metric), !unknownRule && a.Rule.Kind != RuleEvent && a.Rule.Metric == "":
 		return invalid("catalog.rule.metric")
 	case a.Rule.Target < 0:
 		return invalid("catalog.rule.target")
-	case a.Rule.Unit != "" && !slugOK(a.Rule.Unit):
+	case a.Rule.Unit != "" && !check.Slug(a.Rule.Unit):
 		return invalid("catalog.rule.unit")
 	case !hexColorOK(a.Colors.Base), !hexColorOK(a.Colors.Ink), !hexColorOK(a.Colors.Accent):
 		return invalid("catalog.colors")
@@ -392,7 +394,7 @@ func (a Achievement) validate(read bool) error {
 	names := map[string]bool{}
 	defaults := 0
 	for _, v := range a.Variants {
-		if !slugOK(v.Name) || names[v.Name] {
+		if !check.Slug(v.Name) || names[v.Name] {
 			return invalid("catalog.variants.name")
 		}
 		names[v.Name] = true
@@ -430,11 +432,11 @@ func severityOK(s string) bool { return slices.Contains(Severities(), s) }
 
 func (n News) validate() error {
 	switch {
-	case !slugOK(n.ID):
+	case !check.Slug(n.ID):
 		return invalid("news.id")
 	case !severityOK(n.Severity):
 		return invalid("news.severity")
-	case !timeOK(n.PublishAt):
+	case !check.Time(n.PublishAt):
 		return invalid("news.publishAt")
 	case !optionalTimeOK(n.ExpiresAt) || (!n.ExpiresAt.IsZero() && !n.ExpiresAt.After(n.PublishAt)):
 		return invalid("news.expiresAt")
@@ -451,21 +453,21 @@ func (n News) validate() error {
 
 func (p Provider) validate(read bool) error {
 	switch {
-	case !slugOK(p.Slug):
+	case !check.Slug(p.Slug):
 		return invalid("providers.slug")
-	case !slugOK(p.Region):
+	case !check.Slug(p.Region):
 		return invalid("providers.region")
 	case len(p.Badges) > MaxBadges:
 		return invalid("providers.badges")
-	case !printableOK(p.PromoCode, maxShort):
+	case !check.Printable(p.PromoCode, maxShort):
 		return invalid("providers.promoCode")
-	case p.ReferralURL != "" && !httpsOK(p.ReferralURL):
+	case p.ReferralURL != "" && !check.HTTPS(p.ReferralURL):
 		return invalid("providers.referralUrl")
 	case len(p.Plans) > MaxPlans:
 		return invalid("providers.plans")
 	}
 	for _, b := range p.Badges {
-		if !slugOK(b) {
+		if !check.Slug(b) {
 			return invalid("providers.badges")
 		}
 	}
@@ -490,7 +492,7 @@ func (p Provider) validate(read bool) error {
 	}
 	ids := map[string]bool{}
 	for _, pl := range p.Plans {
-		if !slugOK(pl.ID) || ids[pl.ID] {
+		if !check.Slug(pl.ID) || ids[pl.ID] {
 			return invalid("providers.plans.id")
 		}
 		ids[pl.ID] = true
@@ -513,7 +515,7 @@ func (pl Plan) validate(read bool) error {
 		return invalid("providers.plans.diskKind")
 	case pl.TrafficTB < 0 || pl.TrafficTB > 1<<16:
 		return invalid("providers.plans.trafficTb")
-	case !textOK(pl.Location, maxShort, false):
+	case !check.Text(pl.Location, maxShort, false):
 		return invalid("providers.plans.location")
 	case pl.PriceMinor < 0:
 		return invalid("providers.plans.priceMinor")
@@ -525,7 +527,7 @@ func (pl Plan) validate(read bool) error {
 		return invalid("providers.plans.badges")
 	}
 	for _, b := range pl.Badges {
-		if !slugOK(b) {
+		if !check.Slug(b) {
 			return invalid("providers.plans.badges")
 		}
 	}
@@ -536,7 +538,7 @@ func (pl Plan) validate(read bool) error {
 }
 
 func (s Support) validate() error {
-	if s.SiteURL != "" && !httpsOK(s.SiteURL) {
+	if s.SiteURL != "" && !check.HTTPS(s.SiteURL) {
 		return invalid("support.siteUrl")
 	}
 	if len(s.Regions) > MaxRegions {
@@ -544,7 +546,7 @@ func (s Support) validate() error {
 	}
 	seen := map[string]bool{}
 	for _, r := range s.Regions {
-		if r.Region != AnyRegion && !slugOK(r.Region) {
+		if r.Region != AnyRegion && !check.Slug(r.Region) {
 			return invalid("support.regions.region")
 		}
 		if !currencyOK(r.Currency) {
@@ -578,7 +580,7 @@ func (b Banner) validate() error {
 	switch {
 	case !severityOK(b.Severity):
 		return invalid("banner.severity")
-	case b.URL != "" && !httpsOK(b.URL):
+	case b.URL != "" && !check.HTTPS(b.URL):
 		return invalid("banner.url")
 	case !optionalTimeOK(b.Until):
 		return invalid("banner.until")

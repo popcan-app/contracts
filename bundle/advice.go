@@ -1,6 +1,10 @@
 package bundle
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/popcan-app/contracts/internal/check"
+)
 
 const (
 	MaxAdvice = 64
@@ -141,7 +145,7 @@ func (a Advice) validateRest() error {
 		return invalid("advice.model")
 	case a.Ref != "" && !modelOK(a.Ref):
 		return invalid("advice.ref")
-	case !dateOK(a.CheckedOn):
+	case !check.Date(a.CheckedOn):
 		return invalid("advice.checkedOn")
 	case a.Task != nil && !a.Task.ok():
 		return invalid("advice.task")
@@ -149,7 +153,7 @@ func (a Advice) validateRest() error {
 	return texts(a.Why, "advice.why", whyOK)
 }
 
-func whyOK(s string) bool { return s != "" && shownOK(s, 200, false) }
+func whyOK(s string) bool { return s != "" && check.Shown(s, 200, false) }
 
 func (t Task) ok() bool {
 	return t.Input >= 1 && t.Input <= MaxTask && t.Output >= 0 && t.Output <= MaxTask && t.CacheRead >= 0 && t.CacheRead <= t.Input

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/internal/check"
 )
 
 const (
@@ -86,7 +87,7 @@ func (s State) validate(read bool) error {
 		return invalid("revision")
 	case s.Bundle < 0:
 		return invalid("bundle")
-	case !timeOK(s.IssuedAt):
+	case !check.Time(s.IssuedAt):
 		return invalid("issuedAt")
 	case len(s.Unlocks) > MaxStateEntries || !sortedBySlug(s.Unlocks, func(u Unlock) string { return u.Slug }):
 		return invalid("unlocks")
@@ -96,7 +97,7 @@ func (s State) validate(read bool) error {
 		return invalid("rarity")
 	case s.Instances < 0 || s.Instances > MaxInstances:
 		return invalid("instances")
-	case s.Support.OneTimeAt != "" && !dateOK(s.Support.OneTimeAt):
+	case s.Support.OneTimeAt != "" && !check.Date(s.Support.OneTimeAt):
 		return invalid("support.oneTimeAt")
 	case s.Support.Subscription != "" && !slices.Contains(Subscriptions(), s.Support.Subscription):
 		return invalid("support.subscription")
@@ -104,7 +105,7 @@ func (s State) validate(read bool) error {
 		return invalid("support.months")
 	}
 	for _, u := range s.Unlocks {
-		if !dateOK(u.At) || (!slices.Contains(Sources(), u.Source) && (!read || u.Source != "")) {
+		if !check.Date(u.At) || (!slices.Contains(Sources(), u.Source) && (!read || u.Source != "")) {
 			return invalid("unlocks")
 		}
 	}
@@ -123,7 +124,7 @@ func (s State) validate(read bool) error {
 
 func sortedBySlug[T any](items []T, slug func(T) string) bool {
 	for i, it := range items {
-		if !slugOK(slug(it)) {
+		if !check.Slug(slug(it)) {
 			return false
 		}
 		if i > 0 && strings.Compare(slug(items[i-1]), slug(it)) >= 0 {

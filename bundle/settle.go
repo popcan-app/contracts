@@ -1,15 +1,15 @@
 package bundle
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/popcan-app/contracts/internal/check"
+)
 
 func settle(v *string, known []string, neutral, field string) error {
-	if slices.Contains(known, *v) {
-		return nil
-	}
-	if !slugOK(*v) {
+	if !check.Settle(v, known, neutral) {
 		return invalid(field)
 	}
-	*v = neutral
 	return nil
 }
 

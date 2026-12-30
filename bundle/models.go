@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/internal/check"
 )
 
 const (
@@ -182,7 +183,7 @@ func (m Models) Validate() error {
 	switch {
 	case m.Version < 1:
 		return invalid("models.version")
-	case !timeOK(m.ChangedAt):
+	case !check.Time(m.ChangedAt):
 		return invalid("models.changedAt")
 	case len(m.List) == 0 || len(m.List) > MaxModels:
 		return invalid("models.list")
@@ -256,11 +257,11 @@ func modelOK(name string) bool { return ingest.ValidModel(name) && name != inges
 
 func (m Model) validate() error {
 	switch {
-	case !slugOK(m.Maker) || len(m.Maker) > maxMaker:
+	case !check.Slug(m.Maker) || len(m.Maker) > maxMaker:
 		return invalid("models.list.maker")
 	case !modelOK(m.ID):
 		return invalid("models.list.id")
-	case m.Name == "" || !shownOK(m.Name, 80, false):
+	case m.Name == "" || !check.Shown(m.Name, 80, false):
 		return invalid("models.list.name")
 	case len(m.Aliases) > MaxAliases || !ascending(m.Aliases):
 		return invalid("models.list.aliases")
@@ -279,7 +280,7 @@ func (m Model) validate() error {
 		}
 	}
 	for i, p := range m.Prices {
-		if !dateOK(p.From) || (i > 0 && p.From <= m.Prices[i-1].From) {
+		if !check.Date(p.From) || (i > 0 && p.From <= m.Prices[i-1].From) {
 			return invalid("models.list.prices.from")
 		}
 		if err := p.validate(); err != nil {
@@ -316,9 +317,9 @@ func (r Rates) ok() bool {
 }
 
 func (s Source) ok() bool {
-	return s.Name != "" && shownOK(s.Name, 80, false) && httpsOK(s.URL) &&
-		s.License != "" && shownOK(s.License, 80, false) && s.Copyright != "" && shownOK(s.Copyright, 200, false) &&
-		s.Notice != "" && len(s.Notice) <= MaxNotice && textOK(s.Notice, MaxNotice, true)
+	return s.Name != "" && check.Shown(s.Name, 80, false) && check.HTTPS(s.URL) &&
+		s.License != "" && check.Shown(s.License, 80, false) && s.Copyright != "" && check.Shown(s.Copyright, 200, false) &&
+		s.Notice != "" && len(s.Notice) <= MaxNotice && check.Text(s.Notice, MaxNotice, true)
 }
 
 func ascending(list []string) bool {

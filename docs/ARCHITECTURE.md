@@ -6,7 +6,7 @@ for the form of a model's name.
 `publicapi` uses `bundle`, and `contractstest` uses it.
 `calls` and `phone` import no other public package here. `internal/jsonschema` is for tests only; `internal/reader`
 decodes what an edge serves for `bundle` and `publicapi`, and what a server is about to send for `phone.Check`, and refuses a
-document without a required field.
+document without a required field. `internal/check` holds the checks of single values, `internal/suite` the one HPKE suite.
 Nothing imports outside the standard library.
 
 Trust boundaries (SEC-2): every `Decode*`/`Parse*`/`Verify*`/`Open*` function, and `ingest.Inflate`

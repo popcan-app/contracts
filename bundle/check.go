@@ -2,17 +2,13 @@ package bundle
 
 import (
 	"math"
-	"net/url"
 	"regexp"
-	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
+
+	"github.com/popcan-app/contracts/internal/check"
 )
 
 const (
-	maxSlug  = 64
-	maxURL   = 512
 	maxShort = 64
 
 	maxLocaleKey = 64
@@ -20,73 +16,7 @@ const (
 
 var localeRe = regexp.MustCompile(`^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$`)
 
-func slugOK(s string) bool {
-	if s == "" || len(s) > maxSlug {
-		return false
-	}
-	for i := range len(s) {
-		c := s[i]
-		switch {
-		case c >= 'a' && c <= 'z', c >= '0' && c <= '9':
-		case (c == '.' || c == '_' || c == '-') && i > 0:
-		default:
-			return false
-		}
-	}
-	return true
-}
-
 func localeOK(s string) bool { return localeRe.MatchString(s) }
-
-func textOK(s string, maxRunes int, multiline bool) bool {
-	if !utf8.ValidString(s) || utf8.RuneCountInString(s) > maxRunes {
-		return false
-	}
-	for _, r := range s {
-		if r == '\n' && multiline {
-			continue
-		}
-		if unicode.IsControl(r) || bidiControl(r) || r == 0x2028 || r == 0x2029 {
-			return false
-		}
-	}
-	return true
-}
-
-func shownOK(s string, maxRunes int, multiline bool) bool {
-	if s == "" {
-		return true
-	}
-	return textOK(s, maxRunes, multiline) && strings.TrimFunc(s, blank) == s && strings.IndexFunc(s, func(r rune) bool { return !blank(r) }) >= 0
-}
-
-func blank(r rune) bool {
-	return unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) || (r >= 0xfe00 && r <= 0xfe0f)
-}
-
-func bidiControl(r rune) bool {
-	return (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) || r == 0x200e || r == 0x200f || r == 0x061c
-}
-
-func printableOK(s string, limit int) bool {
-	if len(s) > limit {
-		return false
-	}
-	for i := range len(s) {
-		if s[i] < 0x21 || s[i] > 0x7e {
-			return false
-		}
-	}
-	return true
-}
-
-func httpsOK(s string) bool {
-	if s == "" || len(s) > maxURL || !printableOK(s, maxURL) {
-		return false
-	}
-	u, err := url.Parse(s)
-	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && u.Fragment == ""
-}
 
 func hexColorOK(s string) bool {
 	if len(s) != 7 || s[0] != '#' {
@@ -101,20 +31,7 @@ func hexColorOK(s string) bool {
 	return true
 }
 
-func dateOK(s string) bool {
-	if len(s) != len(time.DateOnly) {
-		return false
-	}
-	_, err := time.Parse(time.DateOnly, s)
-	return err == nil
-}
-
-func timeOK(t time.Time) bool {
-	_, offset := t.Zone()
-	return !t.IsZero() && offset == 0 && t.Nanosecond() == 0 && t.Year() >= 2000 && t.Year() <= 9999
-}
-
-func optionalTimeOK(t time.Time) bool { return t.IsZero() || timeOK(t) }
+func optionalTimeOK(t time.Time) bool { return t.IsZero() || check.Time(t) }
 
 func currencyOK(s string) bool {
 	if len(s) != 3 {

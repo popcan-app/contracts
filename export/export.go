@@ -17,12 +17,13 @@ import (
 	"github.com/popcan-app/contracts/bundle"
 	"github.com/popcan-app/contracts/id"
 	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/internal/suite"
 	"github.com/popcan-app/contracts/sign"
 )
 
 const (
 	Version      = 1
-	Suite        = "mlkem768x25519-hkdfsha256-chacha20poly1305"
+	Suite        = suite.Name
 	Lifetime     = 24 * time.Hour
 	MaxRequest   = 2 << 10
 	MaxSealed    = 512 << 10
@@ -44,9 +45,9 @@ var (
 
 var b64 = base64.RawURLEncoding.Strict()
 
-func KEM() hpke.KEM   { return hpke.MLKEM768X25519() }
-func KDF() hpke.KDF   { return hpke.HKDFSHA256() }
-func AEAD() hpke.AEAD { return hpke.ChaCha20Poly1305() }
+func KEM() hpke.KEM   { return suite.KEM() }
+func KDF() hpke.KDF   { return suite.KDF() }
+func AEAD() hpke.AEAD { return suite.AEAD() }
 
 func Path(popID string) string { return ingest.PathExport(popID) }
 
@@ -120,9 +121,9 @@ func (d Document) Validate() error {
 	return nil
 }
 
-func minSealed() int { return encSize + 16 }
+func minSealed() int { return suite.Overhead }
 
-const encSize = 1120
+const encSize = suite.EncapsulatedKey
 
 func info(d Document) []byte {
 	out := make([]byte, 0, 160)
@@ -158,7 +159,7 @@ func Seal(key ed25519.PrivateKey, cert bundle.Certificate, popID string, recipie
 	if len(packed)+minSealed() > MaxSealed {
 		return nil, ErrTooLarge
 	}
-	if d.Sealed, err = hpke.Seal(recipient, KDF(), AEAD(), info(d), packed); err != nil {
+	if d.Sealed, err = suite.Seal(recipient, info(d), packed); err != nil {
 		return nil, ErrKey
 	}
 	env, err := bundle.Seal(key, cert, d)
@@ -231,7 +232,7 @@ func Decrypt(d Document, priv hpke.PrivateKey) ([]byte, error) {
 	if RecipientHash(pub) != d.Recipient {
 		return nil, ErrRecipient
 	}
-	packed, err := hpke.Open(priv, KDF(), AEAD(), info(d), d.Sealed)
+	packed, err := suite.Open(priv, info(d), d.Sealed)
 	if err != nil {
 		return nil, ErrDecrypt
 	}

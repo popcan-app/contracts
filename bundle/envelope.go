@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/internal/check"
 	"github.com/popcan-app/contracts/internal/reader"
 	"github.com/popcan-app/contracts/sign"
 )
@@ -76,7 +77,7 @@ func (c RootCert) validate() error {
 		return invalid("cert.keyPublic")
 	case c.Purpose != PurposeBundle && c.Purpose != PurposeCore:
 		return invalid("cert.purpose")
-	case !timeOK(c.NotBefore) || !timeOK(c.NotAfter) || !c.NotAfter.After(c.NotBefore):
+	case !check.Time(c.NotBefore) || !check.Time(c.NotAfter) || !c.NotAfter.After(c.NotBefore):
 		return invalid("cert.validity")
 	}
 	return nil
