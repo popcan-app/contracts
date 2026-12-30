@@ -28,3 +28,5 @@
 13. `channel` removed from the bundle; locales with script and region, an odd one dropped by readers — done 2026-12-30
    (DECISIONS 32).
 14. Help in the bundle and `waiting` in the state — done 2026-12-30 (DECISIONS 34).
+15. `tickets`: letters to support and the box with the answers — done 2026-12-30 (DECISIONS 35); the fake edge does not serve them
+   yet.

@@ -1,6 +1,6 @@
 # check
 
-The checks of single values that packages share, so that a text one of them takes is not refused by another.
+The checks of single values that `bundle` and `tickets` share, so that a text one of them takes is not refused by the other.
 
 - `Slug`: lower-case letters, digits, and `.`, `_`, `-` after the first character, 1 to 64.
 - `Text`: valid UTF-8 of at most so many characters, without control and bidi characters, U+2028 and U+2029; `\n` only where several

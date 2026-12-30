@@ -1,6 +1,6 @@
 # reader
 
-How `bundle` (and with it `export`) and `publicapi` decode what an edge serves. `Unmarshal(raw, v)` is `encoding/json/v2`, which
+How `bundle` (and with it `export`) and `publicapi` decode what an edge serves, and `tickets` what was sealed. `Unmarshal(raw, v)` is `encoding/json/v2`, which
 skips unknown fields, matches names in exact case and refuses a key given twice, invalid UTF-8 and trailing data, and then
 checks that every required field is there at every level.
 

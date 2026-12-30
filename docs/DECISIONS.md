@@ -482,3 +482,26 @@ tickets with a line that says why, and set the limits himself. Details taken wit
 - **An envelope can be a `box`,** the sealed answers of support to one ID. `v` stays 1 everywhere: nothing had launched.
 - **The checks of single values and the HPKE suite moved to `internal/check` and `internal/suite`,** with no rule changed, so that two
   packages cannot drift apart over what a text or a sealed document is.
+
+## 35. Letters to support, and one box with the answers (2026-12-30)
+
+The maintainer decided that people write to support from their panel with the Popcan ID they already have, without a mail address, and
+that nobody on the way can read it. The package is `tickets`. Details taken without the maintainer:
+
+- **Letters are not numbered; each has a random id,** and the box lists the ids that arrived. Numbers would need one writer, and two
+  servers with one ID, or one restored from a backup, would use the same number twice. What is missing in the box is sent again, whoever lost it.
+- **Every text carries its ticket and topic,** so letters may arrive in any order and none opens the talk for the others.
+- **One box with everything instead of single answers.** A lost one is repaired by the next, and an edge holds one document per ID.
+- **Kind, ticket and topic are inside the seal.** Outside they would tell an edge what somebody writes about, and could be exchanged. Padding
+  hides the length in steps; a receipt looks like a short text.
+- **The server's key comes from the 12 words,** so no key has to be stored, handed over or fought about after a restore. The price is that
+  the words also open recorded boxes. Whoever has them can already sign as this ID and ask for its export.
+- **The ID and the core's key id, or the revision, are in `info`** and not only beside the ciphertext, so a copy under another ID fails to open
+  instead of relying on somebody comparing.
+- **`Open` does it all in one call,** signature to letter, so that no caller can forget a step. `VerifyLetter` is the part an edge can do.
+- **Too old, or written later than signed, is no error of `Open`:** the core has to answer such a letter with a reason, and needs its id.
+- **An unknown `why` reads as `unknown`, not as nothing.** Nothing means "taken", and the person would believe that his text had arrived.
+- **An unknown kind of letter opens with its id,** so an older core can refuse it by name and the server stops sending it.
+- **The signed time has one spelling here.** Other forms of the same second verify as signatures but would let times of letters and of signatures
+  be compared in different precision.
+- **`about` has no free text,** so nothing goes along that the person did not see.

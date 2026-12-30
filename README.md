@@ -11,6 +11,7 @@ Apache-2.0, standard library only.
 | `ingest` | Batch envelope v2, the closed list of counters and gauges with bounds and rounding, models of a day |
 | `bundle` | The signed bundle (catalog, news, providers, support, banner, models with prices, advice), the root certificate chain, per-ID state |
 | `paytoken` | The short-lived token an instance signs to prove ownership on the payment site |
+| `tickets` | Letters to support and the box with the answers, sealed both ways |
 | `phone` | The phone home-screen contract: the widget snapshot a phone app draws, its links and their paths |
 | `calls` | Calls on a device: messages, states and rules between the server and the panel or an app, with JSON Schemas and examples |
 | `publicapi` | What anybody may read from the public API: models with their prices, and its OpenAPI document |

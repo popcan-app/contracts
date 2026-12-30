@@ -3,6 +3,7 @@
 `id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses `id` (to check the `into`
 of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs and `ingest`
 for the form of a model's name.
+`tickets` uses `bundle`, `id` and `sign`.
 `publicapi` uses `bundle`, and `contractstest` uses it.
 `calls` and `phone` import no other public package here. `internal/jsonschema` is for tests only; `internal/reader`
 decodes what an edge serves for `bundle` and `publicapi`, and what a server is about to send for `phone.Check`, and refuses a
@@ -12,7 +13,7 @@ Nothing imports outside the standard library.
 Trust boundaries (SEC-2): every `Decode*`/`Parse*`/`Verify*`/`Open*` function, and `ingest.Inflate`
 read bytes from another machine. They cap input size before parsing, reject unknown versions, never panic and return the
 package's own errors. Each has a fuzz target. Requests to an edge, certificates and the pay token refuse unknown fields;
-readers of what an edge serves (bundle, state, export, the public API) skip them, see `bundle/README.md`, "Growing the format". So does the reader of a phone snapshot, by the table in `phone/README.md`.
+readers of what an edge serves (bundle, state, export, box, the public API) and of an opened letter skip them, see `bundle/README.md`, "Growing the format". So does the reader of a phone snapshot, by the table in `phone/README.md`.
 
 Signing contexts, one per message type, never sharing a prefix. Every signature covers `context + "\n" + message`:
 
@@ -33,4 +34,5 @@ the ±10 minute window once; the core re-verifies stored raw requests without a 
 
 Wire formats and their versions: ingest batch `v: 2` (`ingest`), merge document `v: 1` (`sign`), bundle and state
 `v: 1` and root certificate `v: 1` (`bundle`), pay token `v: 1` (`paytoken`), export
-document `v: 1` (`export`). Golden files: `ingest/testdata`, `bundle/testdata`, `export/testdata`.
+document `v: 1` (`export`), letter, its request and the box `v: 1` (`tickets`). Golden files: `ingest/testdata`, `bundle/testdata`,
+`export/testdata`, `tickets/testdata`.

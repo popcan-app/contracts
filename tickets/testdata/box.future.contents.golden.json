@@ -1,0 +1,77 @@
+{
+  "Got": 1,
+  "got": [
+    {
+      "id": "tt6zpiqjwogfyqtc2phm7eeb2u"
+    },
+    {
+      "id": "ffqljbgyqfnjsdaka73jcdt7cq",
+      "until": {
+        "deep": [
+          null,
+          0.5
+        ]
+      },
+      "why": "holiday"
+    }
+  ],
+  "salt": {
+    "deep": [
+      null,
+      0.5
+    ]
+  },
+  "threads": [
+    {
+      "kind": "complaint",
+      "messages": [
+        {
+          "at": "2026-12-30T10:00:00Z",
+          "buttons": {
+            "deep": [
+              null,
+              0.5
+            ]
+          },
+          "id": "qmzruxrhj3li2vhat7mfty47si",
+          "text": "Which version is it?"
+        },
+        {
+          "at": "2026-12-30T11:00:00Z",
+          "id": "wc7tict2yuegcpe6uhymnvb7ca",
+          "new": true,
+          "text": "Please update.\nThen try again."
+        }
+      ],
+      "said": 7,
+      "state": "waits-you",
+      "ticket": "zubil4vle3tbwqvd7jgingzszi",
+      "topic": "television"
+    },
+    {
+      "closedBy": "robot",
+      "ours": true,
+      "reopenUntil": "2027-01-02T00:00:00Z",
+      "said": 1,
+      "state": "paused",
+      "ticket": "eknjpasoyg4oji4ih5h4e4wqdi",
+      "topic": "security"
+    },
+    {
+      "closedBy": "robot",
+      "reopenUntil": "2027-01-02T12:00:00Z",
+      "said": 0,
+      "state": "closed",
+      "ticket": "bit3spyuq2efwhwo5k2kz2fl4a",
+      "topic": "other"
+    },
+    {
+      "closedBy": "time",
+      "said": 2,
+      "state": "deleted",
+      "ticket": "r6wwlj277vetfx7ljvrpg6hi3i",
+      "topic": "apps"
+    }
+  ],
+  "v": 1
+}
