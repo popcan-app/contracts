@@ -22,6 +22,7 @@ Signing contexts, one per message type, never sharing a prefix. Every signature 
 | `popcan-merge-v1` | both ID keys | the merge request, same message as above, in `Popcan-Signature-From` and `-Into` |
 | `popcan-export-read-v1` | ID key | the export read, same message as above |
 | `popcan-statistics-delete-v1` | ID key | erasing the statistics of an ID, same message as above |
+| `popcan-ticket-send-v1`, `popcan-ticket-read-v1` | ID key | a letter to support, reading the box with the answers; same message as above |
 | `popcan-pay-v1` | ID key | the pay token's JSON |
 | `popcan-root-v1` | root key | canonical JSON of a certificate of a bundle or core key |
 | `popcan-bundle-v1` | bundle key | `kind + "\n" + canonical JSON` of a bundle, per-ID state or export |

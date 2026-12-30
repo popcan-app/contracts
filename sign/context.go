@@ -17,12 +17,14 @@ const (
 
 	ContextExportRead       = "popcan-export-read-v1"
 	ContextStatisticsDelete = "popcan-statistics-delete-v1"
+	ContextTicketSend       = "popcan-ticket-send-v1"
+	ContextTicketRead       = "popcan-ticket-read-v1"
 )
 
 func Contexts() []string {
 	return []string{
 		ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore,
-		ContextExportRead, ContextStatisticsDelete,
+		ContextExportRead, ContextStatisticsDelete, ContextTicketSend, ContextTicketRead,
 	}
 }
 

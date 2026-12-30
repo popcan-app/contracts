@@ -100,7 +100,11 @@ func VerifyRequestAs(r *http.Request, context string, body []byte, now time.Time
 }
 
 func idRequestContext(context string) bool {
-	return context == ContextIngest || context == ContextExportRead || context == ContextStatisticsDelete
+	switch context {
+	case ContextIngest, ContextExportRead, ContextStatisticsDelete, ContextTicketSend, ContextTicketRead:
+		return true
+	}
+	return false
 }
 
 func VerifyStored(method, target string, h http.Header, body []byte) (string, error) {

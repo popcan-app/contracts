@@ -61,6 +61,18 @@ func TestRequestAsBindsTheContext(t *testing.T) {
 			}
 		})
 	}
+	single := []string{ContextIngest, ContextExportRead, ContextStatisticsDelete, ContextTicketSend, ContextTicketRead}
+	for _, signed := range single {
+		r := newReq()
+		if err := SignRequestAs(r, a, signed, nil, now); err != nil {
+			t.Fatal(err)
+		}
+		for _, read := range single {
+			if _, err := VerifyRequestAs(r, read, nil, now, Window); (err == nil) != (signed == read) {
+				t.Errorf("signed as %s, read as %s: %v", signed, read, err)
+			}
+		}
+	}
 	if err := SignRequestAs(newReq(), a, ContextMerge, nil, now); !errors.Is(err, ErrContext) {
 		t.Fatalf("merge context accepted for a single-key request: %v", err)
 	}
