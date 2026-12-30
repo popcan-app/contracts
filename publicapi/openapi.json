@@ -78,6 +78,10 @@
               "Cache-Control": { "$ref": "#/components/headers/CacheControl" }
             }
           },
+          "405": {
+            "description": "Another method than GET, HEAD and OPTIONS.",
+            "headers": { "Allow": { "schema": { "type": "string" } } }
+          },
           "422": {
             "description": "The request has a query.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }

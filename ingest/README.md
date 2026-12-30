@@ -14,18 +14,22 @@ wire, so an edge verifies before it inflates or parses. The body is JSON, option
 | --- | --- |
 | `v` | `2` |
 | `instance` | `in_` and 8 to 32 of `[a-z0-9]`, a random name of the installation |
-| `seq` | at least 1; the edge drops a repeated `(id, instance, seq)` |
+| `seq` | at least 1, one more for each new batch; the edge answers 202 to a repeated `(id, instance, seq)` and drops it |
 | `server.version` | 1 to 32 printable ASCII characters |
 | `server.arch` | `amd64` or `arm64` |
 | `server.kind` | `mac`, `pc`, `server` or `unknown` |
 | `server.apps` | optional; at most 13 names of 1 to 32 of `[a-z0-9-]`, ascending, each once |
 | `days` | 1 to `MaxDays` (20) days, each date `YYYY-MM-DD` (UTC) once |
 | `days[].counters` | known counters and flags with values above 0: what was added to that UTC day since the batch before |
-| `days[].models` | tokens per model, at most 8 models a day, values above 0 |
+| `days[].models` | tokens per model, added since the batch before like counters; at most 8 models, values above 0 |
 | `days[].gauges` | known gauges with values of at least 0: the highest of that UTC day |
 
 A server that was away longer than 20 days sends the days in several batches, oldest first. A batch with 20 days, every
 key and the longest names stays within `MaxBody`.
+
+**Sending again.** A batch that got no answer, 429 or 503 goes out again with the same `seq` and content, signed anew. `seq` never
+goes back: a sender keeps `instance`, `seq` and the totals already sent outside its backups, and an installation that starts from
+the backup of another takes a new `instance`. Otherwise new batches are dropped as repeated, or days count twice.
 
 **Kinds.** A `flag` says "on this day, yes": its value is 1. A `counter` adds up during the day. A `gauge` is the highest
 value of the day. "Once ever" flags are sent on one day in the life of an installation. Flags and counters both stand in
@@ -38,7 +42,8 @@ value is a multiple of its step, and a batch with a finer one is refused: an exa
 **Names of models and apps** are not a closed list here, because the lists grow without a release of this module. A model
 is 1 to 80 of `[A-Za-z0-9._:@-]`, starting with a letter or digit (`ValidModel`), as in the price list of the bundle. The
 sender puts everything that is not on the published list, an own or private name above all, under `other` (`Other`); the
-receiver does the same with names it does not know. `other` counts as one of the 8 models and one of the 13 apps.
+receiver does the same with names it does not know. `other` counts as one of the 8 models and one of the 13 apps. The sender
+keeps to 8 models over all batches of a day: the largest seven and `other`. An app is named only if Popcan itself tests it.
 
 **Never in a batch:** addresses, host names, names of people, phones, skills, tasks, files or phone apps, texts, prompts,
 error texts, hours and minutes of events.
@@ -96,40 +101,41 @@ ID, returned in its canonical `pop1…` form.
 
 The closed list of keys. A new key is a change here and in both consumers (MOD-9). `TestBoundsDocumented` keeps the first
 four columns equal to the code. `KeySection`, `KeyPhoneFault`, `KeyAgentFault` and `KeyAgentTokens` give the key of a
-member of a family and refuse any other word. The bound of a model is that of `agent.tokens.*`.
+member of a family and refuse any other word. Tokens, in `agent.tokens.*` and in `models`, are those that went in and came
+out, without those read from a cache; the same tokens stand in both. The bound of a model is that of `agent.tokens.*`.
 
 | Key | Kind | Bound per day | Rounded | What |
 | --- | --- | --- | --- | --- |
-| `agent.day` | flag | 1 | - | An agent finished an answer in a chat a person began |
-| `agent.tokens.anthropic` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.antigravity` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.claude` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.codex` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.compatible` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.copilot` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.gemini` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.openai` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
-| `agent.tokens.other` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.day` | flag | 1 | - | An agent finished an answer in a chat a person began; not a task, a repair, a failed or a stopped chat |
+| `agent.tokens.anthropic` | counter | 500000000 | up to 10000 | Tokens with a key of this maker |
+| `agent.tokens.antigravity` | counter | 500000000 | up to 10000 | Tokens through this agent with its plan |
+| `agent.tokens.claude` | counter | 500000000 | up to 10000 | Tokens through this agent with its plan |
+| `agent.tokens.codex` | counter | 500000000 | up to 10000 | Tokens through this agent with its plan |
+| `agent.tokens.compatible` | counter | 500000000 | up to 10000 | Tokens with a key for any other server of the same interface |
+| `agent.tokens.copilot` | counter | 500000000 | up to 10000 | Tokens through this agent with its plan |
+| `agent.tokens.gemini` | counter | 500000000 | up to 10000 | Tokens with a key of this maker |
+| `agent.tokens.openai` | counter | 500000000 | up to 10000 | Tokens with a key of this maker |
+| `agent.tokens.other` | counter | 500000000 | up to 10000 | Tokens through anything else |
 | `backups.away` | flag | 1 | - | A finished backup lies outside this server |
 | `backups.failed` | flag | 1 | - | A planned backup failed |
-| `backups.made` | flag | 1 | - | A backup was finished |
+| `backups.made` | flag | 1 | - | A backup of Popcan or of the phone was finished |
 | `backups.moved_in` | flag, once ever | 1 | - | This server began from a backup of another one |
 | `backups.moved_out` | flag | 1 | - | A file for another server was made |
 | `backups.restore_dropped` | flag | 1 | - | A restore that waited for the restart was cancelled |
 | `backups.restored` | counter | 4 | exact | A backup was put back and is in use |
 | `chats.started` | counter | 200 | up to 5 | Chats a person began |
-| `fail.agent.key-refused` | flag | 1 | - | Connecting a model failed for this reason |
-| `fail.agent.model-needed` | flag | 1 | - | Connecting a model failed for this reason |
-| `fail.agent.provider-busy` | flag | 1 | - | Connecting a model failed for this reason |
-| `fail.agent.provider-failed` | flag | 1 | - | Connecting a model failed for this reason |
-| `fail.phone.download` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.engine` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.exited` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.host` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.memory` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.refused` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.silent` | flag | 1 | - | A phone that should be on was down for this reason |
-| `fail.phone.space` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.agent.key-refused` | flag | 1 | - | Connecting a model with a key failed: the maker refused the key |
+| `fail.agent.model-needed` | flag | 1 | - | Connecting a model with a key failed: the maker lists no model to start with |
+| `fail.agent.provider-busy` | flag | 1 | - | Connecting a model with a key failed: the maker was busy |
+| `fail.agent.provider-failed` | flag | 1 | - | Connecting a model with a key failed: the maker did not answer or failed |
+| `fail.phone.download` | flag | 1 | - | The phone should be on and is down: its image could not be downloaded |
+| `fail.phone.engine` | flag | 1 | - | The phone should be on and is down: the container engine did not start it or does not answer |
+| `fail.phone.exited` | flag | 1 | - | The phone should be on and is down: it stopped by itself |
+| `fail.phone.host` | flag | 1 | - | The phone should be on and is down: the machine lacks what Android needs (`binder`) |
+| `fail.phone.memory` | flag | 1 | - | The phone should be on and is down: its memory ran out |
+| `fail.phone.refused` | flag | 1 | - | The phone should be on and is down: the container engine refused to start it |
+| `fail.phone.silent` | flag | 1 | - | The phone should be on and is down: it runs but has not answered for 15 minutes |
+| `fail.phone.space` | flag | 1 | - | The phone should be on and is down: the disk is too full for its image |
 | `inbox.app_notes` | flag | 1 | - | A notification of the phone reached the Inbox |
 | `inbox.replies` | flag | 1 | - | A notification was answered from the Inbox |
 | `look.changed` | flag | 1 | - | Another look was chosen |
@@ -143,8 +149,8 @@ member of a family and refuse any other word. The bound of a model is that of `a
 | `phone.ready_minutes` | counter | 1440 | down to 60 | Minutes the phone was up and answered |
 | `phone.rollbacks` | counter | 4 | exact | A new image failed and the old one came back |
 | `phone.takeovers` | flag | 1 | - | The owner took over a screen an agent or a skill held |
-| `phone.updates` | counter | 4 | exact | The phone runs on a new image |
-| `phone.watch_minutes` | counter | 1440 | up to 10 | Minutes somebody had the picture or sound open; two viewers count once |
+| `phone.updates` | counter | 4 | exact | The phone runs on a new image and kept its data |
+| `phone.watch_minutes` | counter | 1440 | up to 10 | Minutes somebody had the picture or sound open, a guest with a link too; two viewers count once |
 | `repairs.done` | counter | 100 | exact | Repairs of skills that ended |
 | `repairs.fixed` | counter | 100 | exact | Repairs after which the run passed |
 | `section.achievements` | flag | 1 | - | The owner opened this section |
@@ -181,9 +187,9 @@ member of a family and refuse any other word. The bound of a model is that of `a
 | `setup.step.services` | flag, once ever | 1 | - | The owner answered this step for the first time |
 | `setup.step.stash` | flag, once ever | 1 | - | The owner answered this step for the first time |
 | `skills.count` | gauge | 500 | up to 5 | Skills without the examples Popcan brings |
-| `skills.runs` | counter | 10000 | exact | Runs of skills that ended well or failed |
+| `skills.runs` | counter | 10000 | exact | Runs of skills that ended well or failed; not cancelled ones or those that never began |
 | `skills.runs_ok` | counter | 10000 | exact | Those of them that ended well |
-| `tasks.runs` | counter | 5000 | up to 10 | Tasks that started by themselves |
+| `tasks.runs` | counter | 5000 | up to 10 | Tasks that started by themselves, by time or by a hook; not those started by hand |
 | `used.calls` | flag | 1 | - | A call went through a connected number |
 | `used.mcp` | flag | 1 | - | A program outside Popcan used its tools |
 | `used.sms` | flag | 1 | - | An SMS went through a connected number |

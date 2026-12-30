@@ -14,8 +14,8 @@ Pure: no I/O, no clock.
 - `EncodeModels(bundle.Models)` validates and writes; equal lists give equal bytes on every edge.
 - `ETag` is `bundle.ETag(body)`, so it changes with the list only, not with other news in the bundle; `If-None-Match`
   (`bundle.ETagMatches`) gives 304 without a body. `Cache-Control` is `CacheControl`.
-- `DecodeModels(raw)` reads an answer of at most `MaxModels` (512 KiB) and returns a `bundle.Models`. It skips unknown fields,
-  leaves out unknown abilities and levels, and refuses a key given twice, another currency or unit (`ErrAnswer`) and every
+- `DecodeModels(raw)` reads an answer of at most `MaxModelsBytes` (512 KiB) and returns a `bundle.Models`. It skips unknown fields,
+  leaves out unknown abilities and levels, and refuses a key given twice, a missing required field, another currency or unit (`ErrAnswer`) and every
   known field with a bad value (`bundle.ErrInvalid`).
 - Whoever passes the list on passes the notices in `sources` on too.
 

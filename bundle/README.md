@@ -37,8 +37,9 @@ export, and let the core add to them without a new `v`:
 - **Unknown fields are skipped** at every level, whatever they hold. Names match in exact case: `Version` is an unknown
   field, not `version`.
 - **The signature covers the bytes received.** Nothing is encoded again and compared.
-- **Known fields are checked as strictly as before:** type, shape, cap, required or not. `null` counts as absent. One bad
-  known field refuses the document (`*FieldError`; field `json` for a wrong type).
+- **Known fields are checked as strictly as before:** type, shape, cap, required or not. A missing required field is
+  never read as 0: a price without `input` is no free model. `null` counts as absent; only a required list may be `null`, which is
+  an empty list. One bad known field refuses the document (`*FieldError`; field `json` for a wrong type).
 - **A key given twice**, anywhere, also inside an unknown field, refuses the document, as do invalid UTF-8, data after
   the document and nesting deeper than 10,000 levels.
 - **An unknown value of a closed list never refuses the document** if it looks like a name of a later version, which is a
@@ -129,6 +130,8 @@ All of `models` takes at most 256 KiB as canonical JSON. Money is a whole number
 - `cacheWrite` is the short lifetime of a cache, `cacheWrite1h` the one of an hour. A missing cache price is the input price of
   the same tier (a missing `cacheWrite1h` is `cacheWrite`, if that is there), never free; `0` is free. A tier takes nothing from
   the price around it.
+- `Cost` takes the tokens of one request, `Tokens.Input` with the cached parts included, and rounds down to whole micro-dollars.
+  It answers false for a negative number, for cached parts that exceed the input, and when the result does not fit.
 - The prices are those of the makers' standard global service: no priority, batch, region, storage or search.
 
 The rule for tiers is what the makers say. Read on 2026-12-30:

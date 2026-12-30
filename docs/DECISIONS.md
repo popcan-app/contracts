@@ -359,7 +359,8 @@ every older reader refuse the whole document (14, 15), so the format could not c
   Most values become neutral. A plan with an unknown billing period is dropped, because its price would be read wrongly.
   An achievement with an unknown rule and an unlock with an unknown source are kept: somebody may have earned them.
   Only a value that looks like a name (a slug) counts as one from a later version; anything else is malformed.
-- **Everything else stays strict:** types, caps, shapes and required fields. Caps and shapes therefore cannot widen, and a
+- **Everything else stays strict:** types, caps, shapes and required fields. A missing number would otherwise read as 0, and a
+  price of 0 is free, so readers check that every required field is there. Caps and shapes therefore cannot widen, and a
   field an old reader must not ignore cannot be added, without a new `v`.
 - **Certificates stay closed.** A new field in a certificate would most likely limit what its key may sign, and an old
   reader must not skip a limit. Requests to an edge stay strict too: the edge decides what it stores and forwards.

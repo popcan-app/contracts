@@ -18,6 +18,7 @@ Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a 
 - `calls`: the messages, states and rules between the server and a device that takes calls
 - `publicapi`: the open answers of the public API and `openapi.json`
 - `internal/jsonschema`: the small schema checker the tests of `calls` and `publicapi` share
+- `internal/reader`: decoding that skips unknown fields and refuses a missing required one
 - `contractstest`: an in-process fake edge and fixtures both sides use in tests
 - `testdata/` beside each package: golden files and fuzz seeds
 

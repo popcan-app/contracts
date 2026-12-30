@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
+	"errors"
 	"io"
 	"time"
 
 	"github.com/popcan-app/contracts/id"
+	"github.com/popcan-app/contracts/internal/reader"
 	"github.com/popcan-app/contracts/sign"
 )
 
@@ -184,7 +186,10 @@ func OpenInto(root ed25519.PublicKey, e Envelope, now time.Time, want Kind, v an
 	if kind != want {
 		return ErrKind
 	}
-	if err := jsonv2.Unmarshal(payload, v); err != nil {
+	if err := reader.Unmarshal(payload, v); err != nil {
+		if missing, ok := errors.AsType[*reader.MissingError](err); ok {
+			return invalid(missing.Field)
+		}
 		return invalid("json")
 	}
 	return nil

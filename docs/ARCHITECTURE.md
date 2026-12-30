@@ -4,7 +4,8 @@
 of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs and `ingest`
 for the form of a model's name.
 `publicapi` uses `bundle`, and `contractstest` uses it.
-`calls` and `phone` import no other package here. `internal/jsonschema` is for tests only.
+`calls` and `phone` import no other package here. `internal/jsonschema` is for tests only; `internal/reader`
+decodes what an edge serves for `bundle` and `publicapi` and refuses a document without a required field.
 Nothing imports outside the standard library.
 
 Trust boundaries (SEC-2): every `Decode*`/`Parse*`/`Verify*`/`Open*` function, and `ingest.Inflate`

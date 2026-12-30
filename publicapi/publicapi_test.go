@@ -105,11 +105,13 @@ func TestDecodeModels(t *testing.T) {
 		{"another unit", replace(`"micro-dollars per million tokens"`, `"dollars"`), nil, publicapi.ErrAnswer},
 		{"field twice", replace(`"currency"`, `"version":1,"currency"`), nil, publicapi.ErrAnswer},
 		{"price with a fraction", replace(`2000000`, `0.5`), nil, publicapi.ErrAnswer},
+		{"price without input", replace(`"input":2000000,`, ``), nil, publicapi.ErrAnswer},
 		{"negative price", replace(`2000000`, `-1`), nil, bundle.ErrInvalid},
-		{"no models", `{"currency":"USD","unit":"micro-dollars per million tokens"}`, nil, bundle.ErrInvalid},
+		{"no models", `{"currency":"USD","unit":"micro-dollars per million tokens"}`, nil, publicapi.ErrAnswer},
+		{"an empty list", `{"version":1,"changedAt":"2026-12-30T06:00:00Z","currency":"USD","unit":"micro-dollars per million tokens","models":[],"sources":[]}`, nil, bundle.ErrInvalid},
 		{"trailing data", raw + "{}", nil, publicapi.ErrAnswer},
 		{"html", "<html>", nil, publicapi.ErrAnswer},
-		{"too large", raw + strings.Repeat(" ", publicapi.MaxModels), nil, publicapi.ErrTooLarge},
+		{"too large", raw + strings.Repeat(" ", publicapi.MaxModelsBytes), nil, publicapi.ErrTooLarge},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

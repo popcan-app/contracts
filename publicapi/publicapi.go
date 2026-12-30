@@ -2,19 +2,19 @@ package publicapi
 
 import (
 	_ "embed"
-	"encoding/json/v2"
 	"errors"
 	"slices"
 	"time"
 
 	"github.com/popcan-app/contracts/bundle"
+	"github.com/popcan-app/contracts/internal/reader"
 )
 
 const (
-	PathModels = "/v1/models"
-	Currency   = "USD"
-	Unit       = "micro-dollars per million tokens"
-	MaxModels  = 512 << 10
+	PathModels     = "/v1/models"
+	Currency       = "USD"
+	Unit           = "micro-dollars per million tokens"
+	MaxModelsBytes = 512 << 10
 
 	CacheControl  = "public, max-age=300, stale-if-error=86400"
 	AllowOrigin   = "*"
@@ -53,11 +53,11 @@ func EncodeModels(m bundle.Models) ([]byte, error) {
 }
 
 func DecodeModels(raw []byte) (bundle.Models, error) {
-	if len(raw) > MaxModels {
+	if len(raw) > MaxModelsBytes {
 		return bundle.Models{}, ErrTooLarge
 	}
 	var a Models
-	if err := json.Unmarshal(raw, &a); err != nil || a.Currency != Currency || a.Unit != Unit {
+	if err := reader.Unmarshal(raw, &a); err != nil || a.Currency != Currency || a.Unit != Unit {
 		return bundle.Models{}, ErrAnswer
 	}
 	m := bundle.Models{Version: a.Version, ChangedAt: a.ChangedAt, List: a.Models, Sources: a.Sources}
