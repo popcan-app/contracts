@@ -505,3 +505,16 @@ that nobody on the way can read it. The package is `tickets`. Details taken with
 - **The signed time has one spelling here.** Other forms of the same second verify as signatures but would let times of letters and of signatures
   be compared in different precision.
 - **`about` has no free text,** so nothing goes along that the person did not see.
+
+## 36. A fake desk answers letters in tests (2026-12-30)
+
+A server can only be tested against losses, repeats and restores if something on the other side behaves like the core. The fake edge
+serves letters and boxes, and `contractstest.Desk` reads and answers them. Details taken without the maintainer:
+
+- **The desk acts only when called.** With a clock or a goroutine of its own a test could not say "lost before it was read".
+- **It keeps the rules for order, repeats and age, but counts no limits.** Those come from the bundle and from what one ID did in a day; a test
+  that needs a refusal names it, instead of building up to it.
+- **`Forget` goes back to a state, not only over a list of letters,** because a restored core has also lost its own answers. The revision still
+  grows, as it must for servers to take the box.
+- **The edge serves whatever box a test gives it.** A checking fake could not play the edge that serves an old one, which servers have to notice.
+- **Letters and boxes have their own failure knobs,** so that a test can show that a refused letter does not stop news, and the other way round.

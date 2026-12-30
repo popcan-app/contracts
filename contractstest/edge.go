@@ -14,6 +14,7 @@ import (
 	"github.com/popcan-app/contracts/ingest"
 	"github.com/popcan-app/contracts/publicapi"
 	"github.com/popcan-app/contracts/sign"
+	"github.com/popcan-app/contracts/tickets"
 )
 
 const DefaultMaxBatches = 1024
@@ -68,6 +69,12 @@ type Edge struct {
 	erased        map[string]time.Time
 	referrals     map[referralKey]string
 	clicks        []Click
+	letters       []SealedLetter
+	held          []SealedLetter
+	lettersSeen   map[letterKey]bool
+	boxes         map[string][]byte
+	failLetter    failure
+	failBox       failure
 }
 
 func NewEdge(cfg Config) *Edge {
@@ -83,6 +90,9 @@ func NewEdge(cfg Config) *Edge {
 		reads:      map[string]bool{},
 		erased:     map[string]time.Time{},
 		referrals:  map[referralKey]string{},
+
+		lettersSeen: map[letterKey]bool{},
+		boxes:       map[string][]byte{},
 	}
 	if e.now == nil {
 		e.now = Epoch
@@ -101,6 +111,8 @@ func NewEdge(cfg Config) *Edge {
 	e.mux.HandleFunc(ingest.PatternStatistics, e.postStatisticsDelete)
 	e.mux.HandleFunc("POST /v2/ids/{id}/export", e.postExport)
 	e.mux.HandleFunc("GET /v2/ids/{id}/export", e.getExport)
+	e.mux.HandleFunc(tickets.PatternLetter, e.postLetter)
+	e.mux.HandleFunc(tickets.PatternBox, e.getBox)
 	e.mux.HandleFunc("GET /r/{provider}/{plan}", e.redirect)
 	return e
 }

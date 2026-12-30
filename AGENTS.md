@@ -21,7 +21,7 @@ Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a 
 - `internal/jsonschema`: the small schema checker the tests of `calls` and `publicapi` share
 - `internal/check`: the checks of single values that `bundle` and `tickets` share; `internal/suite`: the one HPKE suite
 - `internal/reader`: decoding that skips unknown fields and refuses a missing required one
-- `contractstest`: an in-process fake edge and fixtures both sides use in tests
+- `contractstest`: an in-process fake edge, a fake support desk and fixtures both sides use in tests
 - `testdata/` beside each package: golden files and fuzz seeds
 
 Go module `github.com/popcan-app/contracts`. No binaries.

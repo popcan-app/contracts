@@ -15,6 +15,6 @@ Apache-2.0, standard library only.
 | `phone` | The phone home-screen contract: the widget snapshot a phone app draws, its links and their paths |
 | `calls` | Calls on a device: messages, states and rules between the server and the panel or an app, with JSON Schemas and examples |
 | `publicapi` | What anybody may read from the public API: models with their prices, and its OpenAPI document |
-| `contractstest` | A fake edge and fixtures for tests on both sides |
+| `contractstest` | A fake edge, a fake support desk and fixtures for tests on both sides |
 
 `make check` is the gate. See [AGENTS.md](AGENTS.md) and [docs/](docs/).

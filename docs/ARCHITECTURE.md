@@ -3,7 +3,7 @@
 `id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses `id` (to check the `into`
 of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs and `ingest`
 for the form of a model's name.
-`tickets` uses `bundle`, `id` and `sign`.
+`tickets` uses `bundle`, `id` and `sign`, and `contractstest` uses it.
 `publicapi` uses `bundle`, and `contractstest` uses it.
 `calls` and `phone` import no other public package here. `internal/jsonschema` is for tests only; `internal/reader`
 decodes what an edge serves for `bundle` and `publicapi`, and what a server is about to send for `phone.Check`, and refuses a
