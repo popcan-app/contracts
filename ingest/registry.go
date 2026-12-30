@@ -85,6 +85,7 @@ const (
 	KeyInboxReplies      = "inbox.replies"
 	KeyUsedCalls         = "used.calls"
 	KeyUsedSMS           = "used.sms"
+	KeyUsedDeviceSpeech  = "used.device_speech"
 
 	KeyAgentDay     = "agent.day"
 	KeyChatsStarted = "chats.started"
@@ -163,7 +164,7 @@ func Keys() []Key {
 		counter(KeyPhoneRollbacks, 4, 1),
 		counter(KeyPhoneComebacks, 4, 1),
 		flag(KeyPhoneTakeovers), flag(KeyPhoneLogOpened), flag(KeyNetRules),
-		flag(KeyInboxAppNotes), flag(KeyInboxReplies), flag(KeyUsedCalls), flag(KeyUsedSMS),
+		flag(KeyInboxAppNotes), flag(KeyInboxReplies), flag(KeyUsedCalls), flag(KeyUsedSMS), flag(KeyUsedDeviceSpeech),
 		flag(KeyAgentDay),
 		counter(KeyChatsStarted, 200, 5),
 		flag(KeyUsedMCP),

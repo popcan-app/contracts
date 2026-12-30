@@ -45,7 +45,7 @@ func TestRegistry(t *testing.T) {
 		}
 		kinds[k.Kind]++
 	}
-	if want := map[Kind]int{Flag: 62, Counter: 21, Gauge: 4}; !maps.Equal(kinds, want) {
+	if want := map[Kind]int{Flag: 63, Counter: 21, Gauge: 4}; !maps.Equal(kinds, want) {
 		t.Fatalf("kinds = %v, want %v", kinds, want)
 	}
 	for _, r := range Relations() {

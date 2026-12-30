@@ -191,5 +191,6 @@ out, without those read from a cache; the same tokens stand in both. The bound o
 | `skills.runs_ok` | counter | 10000 | exact | Those of them that ended well |
 | `tasks.runs` | counter | 5000 | up to 10 | Tasks that started by themselves, by time or by a hook; not those started by hand |
 | `used.calls` | flag | 1 | - | A call went through a connected number |
+| `used.device_speech` | flag | 1 | - | Speech was written down on a device of the owner and not on the server; no reward counts it |
 | `used.mcp` | flag | 1 | - | A program outside Popcan used its tools |
 | `used.sms` | flag | 1 | - | An SMS went through a connected number |
