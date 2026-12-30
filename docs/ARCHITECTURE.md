@@ -3,13 +3,14 @@
 `id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses `id` (to check the `into`
 of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs and `ingest`
 for the form of a model's name.
-`calls` and `phone` import no other package here.
+`publicapi` uses `bundle`, and `contractstest` uses it.
+`calls` and `phone` import no other package here. `internal/jsonschema` is for tests only.
 Nothing imports outside the standard library.
 
 Trust boundaries (SEC-2): every `Decode*`/`Parse*`/`Verify*`/`Open*` function, and `ingest.Inflate`
 read bytes from another machine. They cap input size before parsing, reject unknown versions, never panic and return the
 package's own errors. Each has a fuzz target. Requests to an edge, certificates and the pay token refuse unknown fields;
-readers of what an edge serves (bundle, state, export) skip them, see `bundle/README.md`, "Growing the format".
+readers of what an edge serves (bundle, state, export, the public API) skip them, see `bundle/README.md`, "Growing the format".
 
 Signing contexts, one per message type, never sharing a prefix. Every signature covers `context + "\n" + message`:
 

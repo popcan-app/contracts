@@ -414,3 +414,15 @@ maintainer, specified in `bundle/README.md`:
   examples in this repository are invented.
 - **An advice with an unknown word is dropped whole;** an unknown ability or level only leaves the model's list.
 - `GET /v2/bundle` gets an `ETag`, so a reader can ask again without the whole download.
+
+## 31. The public API has a package and an OpenAPI document (2026-12-30)
+
+The maintainer decided that the list of models is open to everybody. Its answer lives here as `publicapi`, because an edge
+writes it and strangers read it. Details taken without the maintainer:
+
+- **The list is the bundle's,** same types and same rules, unsigned: a reader outside has no root key to check it with, and
+  TLS is what such readers expect. Popcan itself takes the signed bundle.
+- **The `ETag` is a hash of the body,** so all edges agree without talking to each other.
+- **OpenAPI 3.1,** since its schemas are JSON Schema and the small checker of `calls` can read them; it moved to
+  `internal/jsonschema`. No dependency was added.
+- **No advice in it:** advice is written for the connections of Popcan.

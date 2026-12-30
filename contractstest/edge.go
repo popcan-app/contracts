@@ -12,6 +12,7 @@ import (
 	"github.com/popcan-app/contracts/bundle"
 	"github.com/popcan-app/contracts/id"
 	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/publicapi"
 	"github.com/popcan-app/contracts/sign"
 )
 
@@ -92,6 +93,8 @@ func NewEdge(cfg Config) *Edge {
 	e.mux = http.NewServeMux()
 	e.mux.HandleFunc("POST "+ingest.PathBatches, e.postBatch)
 	e.mux.HandleFunc("GET "+bundle.PathBundle, e.getBundle)
+	e.mux.HandleFunc("GET "+publicapi.PathModels, e.getModels)
+	e.mux.HandleFunc("OPTIONS "+publicapi.PathModels, e.optionsModels)
 	e.mux.HandleFunc("GET /v2/ids/{id}/state", e.getState)
 	e.mux.HandleFunc("POST "+ingest.PathMerges, e.postMerge)
 	e.mux.HandleFunc("POST /v2/ids/{id}/delete", e.postDelete)

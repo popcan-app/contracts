@@ -27,6 +27,9 @@ with the fixture keys; `ExportRequest` and `ExportRead` build the signed export 
   `sign.VerifyStored`.
 - `GET /v2/bundle?since=n` serves the document set with `SetBundle(version, raw)`: 200, 304 when `version ≤ since`,
   404 before one is set. Every answer carries `ETag` (`bundle.ETag`), and `If-None-Match` with it gives 304.
+- `GET`, `HEAD` and `OPTIONS /v1/models` (`publicapi.PathModels`) answer from the models of the bundle set with `SetBundle`, with
+  `ETag`, 304, `Cache-Control` and the headers for browsers; 503 while there is no bundle sealed with the fixture keys or it has
+  no models, 422 for a query. `FailNextRead` applies.
 - `GET /v2/ids/{id}/state` serves the document set with `SetState`, only to a request signed by that ID (401
   otherwise, 409 with `into` or 410 for an ID set with `Merge` or `Delete`, 404 when none is set).
 - `POST /v2/merges` checks both merge signatures (`sign.VerifyMerge`; a bad document is 422), answers 409/410 when the

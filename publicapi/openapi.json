@@ -1,0 +1,255 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Popcan public API",
+    "version": "1.0.0",
+    "description": "Open data of popcan.app: no key, no account. Fields may be added at any time, so skip the ones you do not know. A field is only removed or changed under a new path."
+  },
+  "servers": [{ "url": "https://api.popcan.app" }],
+  "paths": {
+    "/v1/models": {
+      "get": {
+        "operationId": "getModels",
+        "summary": "Models and their prices",
+        "description": "The whole list. It takes no query. Ask again with If-None-Match, at most once in five minutes. HEAD answers the same without a body.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "description": "The ETag of the list you hold.",
+            "schema": { "type": "string", "maxLength": 1024 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The list.",
+            "headers": {
+              "ETag": { "$ref": "#/components/headers/ETag" },
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Models" },
+                "example": {
+                  "version": 12,
+                  "changedAt": "2026-12-30T06:00:00Z",
+                  "currency": "USD",
+                  "unit": "micro-dollars per million tokens",
+                  "models": [
+                    {
+                      "maker": "example",
+                      "id": "example-large",
+                      "name": "Example Large",
+                      "aliases": ["example-large-20261101"],
+                      "context": 1000000,
+                      "can": ["images", "tools"],
+                      "levels": ["low", "high"],
+                      "prices": [
+                        {
+                          "from": "2026-11-01",
+                          "input": 2000000,
+                          "output": 10000000,
+                          "cacheRead": 200000,
+                          "cacheWrite": 2500000,
+                          "tiers": [{ "above": 200000, "input": 4000000, "output": 15000000, "cacheRead": 400000 }]
+                        }
+                      ]
+                    }
+                  ],
+                  "sources": [
+                    {
+                      "name": "Example Price List",
+                      "url": "https://prices.example.test",
+                      "license": "MIT",
+                      "copyright": "Copyright (c) 2026 Example",
+                      "notice": "MIT License\n\nCopyright (c) 2026 Example"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "You hold the present list.",
+            "headers": {
+              "ETag": { "$ref": "#/components/headers/ETag" },
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" }
+            }
+          },
+          "422": {
+            "description": "The request has a query.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "Too many requests from one address.",
+            "headers": { "Retry-After": { "$ref": "#/components/headers/RetryAfter" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "There is no list yet, or the service is busy.",
+            "headers": { "Retry-After": { "$ref": "#/components/headers/RetryAfter" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "ETag": {
+        "description": "Strong. It changes only when the list changes.",
+        "schema": { "type": "string" }
+      },
+      "CacheControl": {
+        "description": "How long the answer may be kept.",
+        "schema": { "type": "string" }
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait.",
+        "schema": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "schemas": {
+      "Models": {
+        "type": "object",
+        "required": ["version", "changedAt", "currency", "unit", "models", "sources"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1, "description": "Only grows." },
+          "changedAt": { "$ref": "#/components/schemas/Time" },
+          "currency": { "const": "USD" },
+          "unit": { "const": "micro-dollars per million tokens", "description": "2500000 is $2.50 for a million tokens." },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": { "$ref": "#/components/schemas/Model" }
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "description": "Where the prices come from. Whoever passes the list on passes these notices on too.",
+            "items": { "$ref": "#/components/schemas/Source" }
+          }
+        }
+      },
+      "Model": {
+        "type": "object",
+        "required": ["maker", "id", "name", "context", "prices"],
+        "properties": {
+          "maker": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "maxLength": 32 },
+          "id": { "$ref": "#/components/schemas/ModelName" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "For people." },
+          "aliases": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "description": "Other names of the same model. A name belongs to one model only.",
+            "items": { "$ref": "#/components/schemas/ModelName" }
+          },
+          "context": { "type": "integer", "minimum": 1, "maximum": 10000000, "description": "Tokens." },
+          "can": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "What it can do. More words may come.",
+            "items": { "type": "string", "examples": ["audio", "images", "pdf", "thinking", "tools", "vectors"] }
+          },
+          "levels": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Levels of thinking, lowest first. More words may come.",
+            "items": { "type": "string", "examples": ["none", "minimal", "low", "medium", "high", "xhigh", "max"] }
+          },
+          "retired": { "type": "boolean", "description": "Withdrawn by its maker. Absent means false." },
+          "prices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "description": "By first day. The last one whose day is not in the future holds; later ones are announced.",
+            "items": { "$ref": "#/components/schemas/Price" }
+          }
+        }
+      },
+      "Price": {
+        "type": "object",
+        "required": ["from", "input", "output"],
+        "properties": {
+          "from": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "First day in UTC." },
+          "input": { "$ref": "#/components/schemas/Money" },
+          "output": { "$ref": "#/components/schemas/Money" },
+          "cacheRead": { "$ref": "#/components/schemas/CacheMoney" },
+          "cacheWrite": { "$ref": "#/components/schemas/CacheMoney" },
+          "cacheWrite1h": { "$ref": "#/components/schemas/CacheMoney" },
+          "tiers": {
+            "type": "array",
+            "maxItems": 2,
+            "description": "Prices for long requests, lowest limit first.",
+            "items": { "$ref": "#/components/schemas/Tier" }
+          }
+        }
+      },
+      "Tier": {
+        "type": "object",
+        "required": ["above", "input", "output"],
+        "description": "Holds for all tokens of a request, input and output, when its input has more tokens than the limit. The highest limit passed counts.",
+        "properties": {
+          "above": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000,
+            "description": "Input tokens of one request, those read from and written to a cache included."
+          },
+          "input": { "$ref": "#/components/schemas/Money" },
+          "output": { "$ref": "#/components/schemas/Money" },
+          "cacheRead": { "$ref": "#/components/schemas/CacheMoney" },
+          "cacheWrite": { "$ref": "#/components/schemas/CacheMoney" },
+          "cacheWrite1h": { "$ref": "#/components/schemas/CacheMoney" }
+        }
+      },
+      "Money": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000000,
+        "description": "Micro-dollars per million tokens."
+      },
+      "CacheMoney": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000000000,
+        "description": "Micro-dollars per million tokens. 0 is free. Absent means the input price beside it; an absent cacheWrite1h means cacheWrite, if that is there."
+      },
+      "ModelName": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$",
+        "maxLength": 80
+      },
+      "Source": {
+        "type": "object",
+        "required": ["name", "url", "license", "copyright", "notice"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "url": { "type": "string", "pattern": "^https://", "maxLength": 512 },
+          "license": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "copyright": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "notice": { "type": "string", "minLength": 1, "maxLength": 2048 }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["serverTime", "error"],
+        "properties": {
+          "serverTime": { "$ref": "#/components/schemas/Time" },
+          "error": { "type": "string", "examples": ["shape", "rate_limited", "unavailable"] },
+          "retryAfter": { "type": "integer", "minimum": 1, "description": "Seconds, as in Retry-After." }
+        }
+      },
+      "Time": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$",
+        "description": "RFC 3339 in UTC."
+      }
+    }
+  }
+}
