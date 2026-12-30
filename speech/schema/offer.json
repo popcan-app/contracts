@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Popcan speech: what the server leaves to a device",
+  "description": "Fields that are not listed here are allowed and skipped. Rules between fields are in the package README and in Validate. A device leaves out a program with an unknown need and a model of an unknown kind, and reads an unknown reason as other.",
+  "type": "object",
+  "required": [
+    "here",
+    "live",
+    "uses",
+    "programs",
+    "models"
+  ],
+  "properties": {
+    "here": {
+      "type": "boolean"
+    },
+    "live": {
+      "type": "boolean"
+    },
+    "uses": {
+      "$ref": "#/$defs/permits"
+    },
+    "programs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/program"
+      }
+    },
+    "models": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/model"
+      }
+    }
+  },
+  "$defs": {
+    "place": {
+      "type": "string",
+      "description": "Where speech is heard. A word the panel and the apps share; no message has it.",
+      "enum": [
+        "device",
+        "server"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "consent",
+        "key",
+        "here",
+        "other"
+      ]
+    },
+    "need": {
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "relaxed-simd"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "recognizer",
+        "speech",
+        "language"
+      ]
+    },
+    "permits": {
+      "type": "object",
+      "required": [
+        "chat",
+        "call",
+        "phone"
+      ],
+      "properties": {
+        "chat": {
+          "$ref": "#/$defs/permit"
+        },
+        "call": {
+          "$ref": "#/$defs/permit"
+        },
+        "phone": {
+          "$ref": "#/$defs/permit"
+        }
+      }
+    },
+    "permit": {
+      "type": "object",
+      "required": [
+        "device"
+      ],
+      "properties": {
+        "device": {
+          "type": "boolean"
+        },
+        "reason": {
+          "$ref": "#/$defs/reason"
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "file",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "program": {
+      "type": "object",
+      "required": [
+        "file",
+        "bytes",
+        "sha256",
+        "needs"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "needs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/need"
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "files"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/asset"
+          }
+        },
+        "languages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/language"
+          }
+        },
+        "clip": {
+          "$ref": "#/$defs/clip"
+        }
+      }
+    },
+    "language": {
+      "type": "object",
+      "required": [
+        "code",
+        "codes"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}$"
+        },
+        "codes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+          }
+        }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "required": [
+        "file",
+        "bytes",
+        "sha256",
+        "language",
+        "text"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        }
+      }
+    }
+  }
+}

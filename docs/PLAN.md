@@ -30,3 +30,4 @@
 14. Help in the bundle and `waiting` in the state — done 2026-12-30 (DECISIONS 34).
 15. `tickets`: letters to support and the box with the answers — done 2026-12-30 (DECISIONS 35).
 16. Letters and boxes at the fake edge, and a fake desk that answers — done 2026-12-30 (DECISIONS 36).
+17. `speech`: messages, offer and cuts for speech on a device; `captions` in `calls` — done 2026-12-30 (DECISIONS 37).

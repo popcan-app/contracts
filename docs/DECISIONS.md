@@ -520,3 +520,23 @@ serves letters and boxes, and `contractstest.Desk` reads and answers them. Detai
   grows, as it must for servers to take the box.
 - **The edge serves whatever box a test gives it.** A checking fake could not play the edge that serves an old one, which servers have to notice.
 - **Letters and boxes have their own failure knobs,** so that a test can show that a refused letter does not stop news, and the other way round.
+
+## 37. Speech on a device: phrases, an offer and made sounds (2026-12-30)
+
+The maintainer decided that a device may write speech down itself when the server leaves it to it, and that the server does it otherwise. The
+package is `speech`; `calls` gains `captions`. Details taken without the maintainer:
+
+- **The device cuts the phrases for both places,** so the listening connection has no mode that finds them on the server. Each phrase has the
+  device's number, so an answer that comes late or twice is recognised without a memory on the server.
+- **`captions` is one word, `device`, in the messages that bring sound.** The server decides at the start of the sound whether it listens. Without
+  the field it does, so a device that knows nothing of it keeps its captions.
+- **Reasons have an order.** The owner can overrule `here` but neither `consent` nor `key`, so a device must not see `here` when one of those
+  is true as well.
+- **`needs` is a list of words and not a yes or no about relaxed SIMD.** A later build that needs something else is then left out by an older device
+  instead of being started and failing.
+- **A clip names the code the program gets with it.** Several languages share a model, and the text would differ with another one.
+- **Languages carry the codes of the program** beside the code of the settings, because the two differ for nine languages.
+- **The cuts are made sounds in whole numbers,** each with its checksum. Recordings would be large, and a sine differs in the last digit between
+  languages. The phrases in them come from the server's code. They do not change when every loudness is 0.1 % off, except in the case that tests the limit of
+  exactly 300.
+- **TypeScript is made from the schemas.** This repository has no TypeScript tools; a test keeps the file fresh, and who uses it checks its types.

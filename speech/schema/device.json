@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Popcan speech: messages of a device",
+  "description": "Fields that are not listed here are allowed and skipped. Sound travels in binary messages between start and end.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/start"
+    },
+    {
+      "$ref": "#/$defs/end"
+    },
+    {
+      "$ref": "#/$defs/cancel"
+    }
+  ],
+  "$defs": {
+    "phrase": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "use": {
+      "type": "string",
+      "enum": [
+        "chat",
+        "call",
+        "phone"
+      ]
+    },
+    "start": {
+      "type": "object",
+      "required": [
+        "type",
+        "phrase",
+        "use"
+      ],
+      "properties": {
+        "type": {
+          "const": "start"
+        },
+        "phrase": {
+          "$ref": "#/$defs/phrase"
+        },
+        "use": {
+          "$ref": "#/$defs/use"
+        }
+      }
+    },
+    "end": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "end"
+        }
+      }
+    },
+    "cancel": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "cancel"
+        }
+      }
+    }
+  }
+}

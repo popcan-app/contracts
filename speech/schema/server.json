@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Popcan speech: messages of the server",
+  "description": "Fields that are not listed here are allowed and skipped. A device skips a message of an unknown type and reads an unknown code as failed.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ready"
+    },
+    {
+      "$ref": "#/$defs/heard"
+    },
+    {
+      "$ref": "#/$defs/partial"
+    },
+    {
+      "$ref": "#/$defs/transcript"
+    },
+    {
+      "$ref": "#/$defs/nothing"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "phrase": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "examples": [
+        "unset",
+        "cloud",
+        "consent",
+        "refused",
+        "timeout",
+        "busy",
+        "bad_input",
+        "failed"
+      ]
+    },
+    "ready": {
+      "type": "object",
+      "required": [
+        "type",
+        "rate",
+        "endOfSpeechMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "ready"
+        },
+        "rate": {
+          "const": 16000
+        },
+        "endOfSpeechMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 5000
+        }
+      }
+    },
+    "heard": {
+      "type": "object",
+      "required": [
+        "type",
+        "phrase"
+      ],
+      "properties": {
+        "type": {
+          "const": "heard"
+        },
+        "phrase": {
+          "$ref": "#/$defs/phrase"
+        }
+      }
+    },
+    "partial": {
+      "type": "object",
+      "required": [
+        "type",
+        "phrase",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "partial"
+        },
+        "phrase": {
+          "$ref": "#/$defs/phrase"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "transcript": {
+      "type": "object",
+      "required": [
+        "type",
+        "phrase",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "transcript"
+        },
+        "phrase": {
+          "$ref": "#/$defs/phrase"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "nothing": {
+      "type": "object",
+      "required": [
+        "type",
+        "phrase"
+      ],
+      "properties": {
+        "type": {
+          "const": "nothing"
+        },
+        "phrase": {
+          "$ref": "#/$defs/phrase"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "type",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "phrase": {
+          "$ref": "#/$defs/phrase"
+        }
+      }
+    }
+  }
+}

@@ -5,8 +5,8 @@ of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `
 for the form of a model's name.
 `tickets` uses `bundle`, `id` and `sign`, and `contractstest` uses it.
 `publicapi` uses `bundle`, and `contractstest` uses it.
-`calls` and `phone` import no other public package here. `internal/jsonschema` is for tests only; `internal/reader`
-decodes what an edge serves for `bundle` and `publicapi`, and what a server is about to send for `phone.Check`, and refuses a
+`calls`, `phone` and `speech` import no other public package here. `internal/jsonschema` is for tests only; `internal/reader`
+decodes what an edge serves for `bundle` and `publicapi`, what a server is about to send for `phone.Check`, and everything for `speech`, and refuses a
 document without a required field. `internal/check` holds the checks of single values, `internal/suite` the one HPKE suite.
 Nothing imports outside the standard library.
 

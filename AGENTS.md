@@ -2,7 +2,7 @@
 
 Read [docs/RULES.md](docs/RULES.md) first: the rules of every popcan-app repository, synced from formula. Then [docs/PLAN.md](docs/PLAN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). [docs/DECISIONS.md](docs/DECISIONS.md) records what was decided and why; [docs/QUESTIONS.md](docs/QUESTIONS.md) lists what the maintainer still has to decide, each with a recommended answer.
 
-contracts holds the contracts Popcan's self-hosted server and the maintainer's portal (`portal`) share: the Popcan ID (BIP39 phrase, Ed25519 key, bech32m `pop1…`), context-bound signatures, the ingest batch envelope and its closed counter registry, the signed content bundle and per-ID state, the pay token an instance signs for the payment site, the sealed data export of an ID, sealed letters to support and their answers, and the widget snapshot a phone app reads from a Popcan server. It is public (Apache-2.0) because the product is public; it holds only types, signatures, pure validation and conformance helpers: no services, no network, no storage, no clock (MOD-1, MOD-3).
+contracts holds the contracts Popcan's self-hosted server and the maintainer's portal (`portal`) share: the Popcan ID (BIP39 phrase, Ed25519 key, bech32m `pop1…`), context-bound signatures, the ingest batch envelope and its closed counter registry, the signed content bundle and per-ID state, the pay token an instance signs for the payment site, the sealed data export of an ID, sealed letters to support and their answers, the messages for calls and for speech on a device, and the widget snapshot a phone app reads from a Popcan server. It is public (Apache-2.0) because the product is public; it holds only types, signatures, pure validation and conformance helpers: no services, no network, no storage, no clock (MOD-1, MOD-3).
 
 Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a change done.
 
@@ -17,8 +17,10 @@ Status: see [docs/PLAN.md](docs/PLAN.md). Run `make check` before considering a 
 - `tickets`: letters to support, sealed to the core and signed by the ID, and the sealed box with the answers
 - `phone`: the widget snapshot a phone app draws on its home screen, its links and the paths they open
 - `calls`: the messages, states and rules between the server and a device that takes calls
+- `speech`: the messages of the listening connection, the offer to a device that writes speech down itself, and made sounds with the
+  phrases in them; `speech/speech.ts` is made from the schemas with `go test ./speech -update`
 - `publicapi`: the open answers of the public API and `openapi.json`
-- `internal/jsonschema`: the small schema checker the tests of `calls` and `publicapi` share
+- `internal/jsonschema`: the small schema checker the tests of `calls`, `speech` and `publicapi` share
 - `internal/check`: the checks of single values that `bundle` and `tickets` share; `internal/suite`: the one HPKE suite
 - `internal/reader`: decoding that skips unknown fields and refuses a missing required one
 - `contractstest`: an in-process fake edge, a fake support desk and fixtures both sides use in tests
