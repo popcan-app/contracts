@@ -13,6 +13,7 @@ import (
 	"github.com/popcan-app/contracts/bundle"
 	"github.com/popcan-app/contracts/id"
 	"github.com/popcan-app/contracts/ingest"
+	"github.com/popcan-app/contracts/sign"
 	"github.com/popcan-app/contracts/tickets"
 )
 
@@ -552,7 +553,7 @@ func (s *server) signed(body []byte) *http.Request {
 	s.t.Helper()
 	r, err := http.NewRequestWithContext(s.t.Context(), http.MethodPost, tickets.Path(s.who.ID()), strings.NewReader(string(body)))
 	s.must(err)
-	s.must(tickets.SignLetter(r, s.who, body, *s.now))
+	s.must(sign.SignRequestAs(r, s.who, sign.ContextTicketSend, body, *s.now))
 	return r
 }
 

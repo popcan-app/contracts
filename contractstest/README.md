@@ -6,7 +6,7 @@ import it from production code.
 ## Fixtures
 
 `RootKey`, `BundleKey` and `CoreKey` are Ed25519 keys derived from fixed public seeds, and `Identity(n)` is a Popcan
-ID from fixed entropy. Anyone can recompute them, so they are worthless outside tests and must never be pinned or
+ID from fixed entropy, with its words in `Mnemonic()`. Anyone can recompute them, so they are worthless outside tests and must never be pinned or
 accepted anywhere real. `Cert` issues a fixture-root certificate valid 2026–2035, `Seal` seals a bundle or state with
 the fixture keys, `Bundle`, `State` and `Batch` build minimal valid documents, `Models(version)` and `Advice()` build an
 invented price list with one line of advice, `Provider` and `News(id, tag)` build a hosting provider with names, promo and plan names and a tagged news item, `Epoch` is the fixed time
@@ -78,7 +78,7 @@ message, err := desk.Answer(id, ticket, "Which version is it?")
 | `Take()` | takes the letters in the order they came and says for each what was in it, `Why` it was refused, or `Err` when it did not open |
 | `Answer(id, ticket, text)` | a message of support; also opens a closed talk again. Returns the id of the message |
 | `Notice(id, topic, text)` | support begins a talk. Without a key of the server there is no box yet, only `Waiting` |
-| `Close(id, ticket, by)`, `Delete(id, ticket, by)` | ends a talk; `by` is `tickets.ByUs`, `ByTime`, or `ByYou` as if another server of this ID had done it |
+| `Close(id, ticket, by)`, `Delete(id, ticket, by)` | ends a talk; `by` is `tickets.ByUs`, `ByTime`, or `ByYou` as if another server of this ID had done it: a text written before does not open the talk again |
 | `Refuse(why, n)` | refuses the next `n` new texts with this reason |
 | `Forget(n)` | goes back to before the last `n` opened letters, with all that was said since, like a core restored from a backup |
 | `ChangeKey()` | a new key; letters to the old one no longer open. Seal the bundle anew with `Key()` |

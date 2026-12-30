@@ -243,6 +243,9 @@ func (d *Desk) Close(popID, ticket, by string) error {
 		if t == nil || t.state == tickets.StateDeleted || t.state == tickets.StateClosed {
 			return ErrDeskTicket
 		}
+		if by == tickets.ByYou {
+			t.left = later(t.left, now)
+		}
 		return t.endBy(tickets.StateClosed, by, now)
 	})
 }

@@ -179,6 +179,7 @@ func TestOpenAttacks(t *testing.T) {
 		{"signed ahead", good, func(b []byte) *http.Request { return post(t, alice, b, now.Add(sign.Window+time.Second)) }, ErrAhead},
 		{"signed weeks ago", good, func(b []byte) *http.Request { return post(t, alice, b, now.AddDate(0, 0, -20)) }, nil},
 		{"key the core does not have", remade(func(r *request) { r.Key = KeyID([]byte("x")) }), nil, ErrKey},
+		{"named after another key of the core", remade(func(r *request) { r.Key = KeyID(coreKey(t, "old").PublicKey().Bytes()) }), nil, ErrSealed},
 		{"changed encapsulated key", remade(func(r *request) { r.Sealed[3] ^= 1 }), nil, ErrSealed},
 		{"changed ciphertext", remade(func(r *request) { r.Sealed[len(r.Sealed)-20] ^= 1 }), nil, ErrSealed},
 		{"garbage of the right size", remade(func(r *request) { clear(r.Sealed) }), nil, ErrSealed},

@@ -214,6 +214,7 @@ support began, `LastClosed` is the time the last talk was closed.
 - `MayOpen` answers with a reason when it is no: `mode`, then `active`, then `day`. In `running` only those who see the page may
   open a ticket. `security` and `payment` pass every mode, never the numbers; a page has to lead to them also where `Shows` is false.
 - `unanswered` is not asked there: it is about one talk, and the core counts it.
+- Without `help` (nil) `Shows` is false and `MayOpen` says `mode`, for every topic. `MayOpen` does not look at `key`: without one nobody can write yet.
 - The answer at a server is a courtesy that saves a letter. The core decides again.
 
 ## Guarantees

@@ -16,6 +16,8 @@ Letters from a server to support, and the box with the answers. An edge carries 
 
 - `{id}` is the signer, in any accepted form. Neither request takes a query. `VerifyLetter` and `VerifyRead` check this, the method,
   the context, the clock and the signature for an edge. `Popcan-Sent-At` must be in the one form `sign.FormatSentAt` writes.
+- `SignLetter` and `SignRead` refuse to sign what would be refused: another method or path, a query, the path of another ID, and a body
+  that `Check` does not take, such as a letter nobody has sealed (`ErrRequest`, `ErrTooLarge`).
 - **202 means that an edge holds the letter.** Only the box says that the core has it.
 - The body of a letter is `{"key":…,"sealed":…,"suite":…,"v":1}`, canonical JSON of at most 16 KiB (`MaxRequest`), without unknown fields and
   without `Content-Encoding`. `key` is `KeyID` of the core's key: the first 32 hex digits of its SHA-256. `Check` checks this form,
@@ -62,6 +64,22 @@ field of another kind, a reader leaves it out.
 `Open` is for the core, also days later: it checks signature, context, path, ID, form and seal in one call, and returns the ID, the
 signed time and the letter. `ErrAhead` means signed more than 10 minutes ahead of `now`. A letter that is too old, or whose `at` is later than the
 signed time, is opened; what to do with it is the core's rule.
+
+## What a server does
+
+1. **`hello` first,** and again whenever it wants a box and has none, an expired one or one that does not open. Without it the core has no
+   key to seal a box to.
+2. **Store a letter, then send it.** A `text`, `close` or `delete` is done when a box lists its `id` in `got`. Until then the server sends it again,
+   less and less often: same `id`, same `at`, same content, sealed anew with `Seal` to the key in the present bundle and signed anew. After
+   `LetterLifetime` it gives up. A core that was restored may have lost what a box had listed before, so recent letters that a newer box
+   no longer lists are sent again too.
+3. **Listed with a `why`: refused for good,** never sent again. Writing it anew makes a new letter with a new `id`.
+4. **Read the box** with `SignRead` and `OpenBox`, at once when the state says `waiting`. Refuse a revision below the last one. Keep messages by their
+   `id`; one that a newer box leaves out is not withdrawn.
+5. **Send a `receipt`** with the ids of all messages that are `new`, after storing them, and again until a box no longer says `new`. None for a box
+   without `new`. `hello` and receipts are never listed in `got`.
+
+`TestAProgramWrittenFromTheReadmes` in `contractstest/readme_test.go` does this from the bundle to the receipt.
 
 ## The box
 

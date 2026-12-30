@@ -135,6 +135,9 @@ func ServerKey(words string) (hpke.PrivateKey, error) {
 }
 
 func PublicKey(priv hpke.PrivateKey) bundle.TicketKey {
+	if !usable(priv) {
+		return bundle.TicketKey{}
+	}
 	return bundle.TicketKey{Suite: Suite, Public: priv.PublicKey().Bytes()}
 }
 

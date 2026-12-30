@@ -92,7 +92,10 @@ func Open(privs []hpke.PrivateKey, method, target string, h http.Header, body []
 }
 
 func SignLetter(r *http.Request, s sign.Signer, body []byte, now time.Time) error {
-	return sign.SignRequestAs(r, s, sign.ContextTicketSend, body, now)
+	if err := Check(body); err != nil {
+		return err
+	}
+	return signOwn(r, s, http.MethodPost, sign.ContextTicketSend, body, now)
 }
 
 func VerifyLetter(r *http.Request, body []byte, now time.Time, window time.Duration) (string, error) {
@@ -100,7 +103,18 @@ func VerifyLetter(r *http.Request, body []byte, now time.Time, window time.Durat
 }
 
 func SignRead(r *http.Request, s sign.Signer, now time.Time) error {
-	return sign.SignRequestAs(r, s, sign.ContextTicketRead, nil, now)
+	return signOwn(r, s, http.MethodGet, sign.ContextTicketRead, nil, now)
+}
+
+func signOwn(r *http.Request, s sign.Signer, method, context string, body []byte, now time.Time) error {
+	signer, err := id.Canonical(s.ID())
+	if err != nil {
+		return ErrWrongID
+	}
+	if !names(r.Method, method, sign.RequestTarget(r), signer) {
+		return ErrRequest
+	}
+	return sign.SignRequestAs(r, s, context, body, now)
 }
 
 func VerifyRead(r *http.Request, now time.Time, window time.Duration) (string, error) {
@@ -118,11 +132,15 @@ func verify(r *http.Request, method, context string, body []byte, now time.Time,
 	return signer, nil
 }
 
-func own(method, wantMethod, target, signer string, h http.Header) (time.Time, error) {
+func names(method, wantMethod, target, signer string) bool {
 	rest, isID := strings.CutPrefix(target, pathIDs)
 	named, isTickets := strings.CutSuffix(rest, pathTickets)
 	want, err := id.Canonical(named)
-	if method != wantMethod || !isID || !isTickets || err != nil || want != signer {
+	return method == wantMethod && isID && isTickets && err == nil && want == signer
+}
+
+func own(method, wantMethod, target, signer string, h http.Header) (time.Time, error) {
+	if !names(method, wantMethod, target, signer) {
 		return time.Time{}, sign.ErrSignature
 	}
 	at, err := sign.SentAt(h)

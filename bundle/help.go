@@ -88,16 +88,21 @@ type Standing struct {
 	LastClosed time.Time
 }
 
-func (h Help) Shows(now time.Time, s Standing) bool {
+func (h *Help) Shows(now time.Time, s Standing) bool {
+	if h == nil {
+		return false
+	}
 	if h.Mode != HelpRunning {
 		return true
 	}
 	return s.Open || s.Unread || (!s.LastClosed.IsZero() && !now.After(s.LastClosed.Add(ReopenFor)))
 }
 
-func (h Help) MayOpen(now time.Time, topic string, s Standing) (ok bool, why string) {
+func (h *Help) MayOpen(now time.Time, topic string, s Standing) (ok bool, why string) {
 	always := topic == TopicSecurity || topic == TopicPayment
 	switch {
+	case h == nil:
+		return false, WhyMode
 	case !always && (h.Mode == HelpOnly || !h.Shows(now, s)):
 		return false, WhyMode
 	case s.Active >= h.Limits.Active:

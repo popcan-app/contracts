@@ -137,6 +137,18 @@ func TestShowsAndMayOpen(t *testing.T) {
 	}
 }
 
+func TestWithoutHelpNobodyMayWrite(t *testing.T) {
+	var b Bundle
+	if b.Help.Shows(now, Standing{Open: true, Unread: true}) {
+		t.Error("a page that is not there is shown")
+	}
+	for _, topic := range Topics() {
+		if ok, why := b.Help.MayOpen(now, topic, Standing{}); ok || why != WhyMode {
+			t.Errorf("%s: %v, %q", topic, ok, why)
+		}
+	}
+}
+
 func TestWaitingIsLeftOutWhenFalse(t *testing.T) {
 	s := sampleState()
 	s.Waiting = false

@@ -499,6 +499,8 @@ that nobody on the way can read it. The package is `tickets`. Details taken with
 - **The ID and the core's key id, or the revision, are in `info`** and not only beside the ciphertext, so a copy under another ID fails to open
   instead of relying on somebody comparing.
 - **`Open` does it all in one call,** signature to letter, so that no caller can forget a step. `VerifyLetter` is the part an edge can do.
+- **`SignLetter` and `SignRead` check method, path, ID and form before they sign.** A letter nobody sealed, passed by mistake, would otherwise reach an edge
+  in clear text, and a wrong path would only show as a refused signature.
 - **Too old, or written later than signed, is no error of `Open`:** the core has to answer such a letter with a reason, and needs its id.
 - **An unknown `why` reads as `unknown`, not as nothing.** Nothing means "taken", and the person would believe that his text had arrived.
 - **An unknown kind of letter opens with its id,** so an older core can refuse it by name and the server stops sending it.

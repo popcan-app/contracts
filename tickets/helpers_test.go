@@ -168,7 +168,7 @@ func rawLetter(t testing.TB, plain []byte) []byte {
 func post(t testing.TB, who *id.Identity, body []byte, at time.Time) *http.Request {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodPost, Path(who.ID()), bytes.NewReader(body))
-	if err := SignLetter(r, who, body, at); err != nil {
+	if err := sign.SignRequestAs(r, who, sign.ContextTicketSend, body, at); err != nil {
 		t.Fatal(err)
 	}
 	return r
