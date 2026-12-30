@@ -261,3 +261,85 @@ func TestRedirect(t *testing.T) {
 		t.Fatalf("clicks = %+v", clicks)
 	}
 }
+
+func TestStatisticsDelete(t *testing.T) {
+	alice, bob := ident(t, 1), ident(t, 2)
+	clock := Epoch()
+	e := NewEdge(Config{Now: func() time.Time { return clock }})
+	batch := func(s sign.Signer, seq int64, at time.Time) *http.Request {
+		return mustBatch(t, s, Batch(seq, today), at, false)
+	}
+	erase := func(s sign.Signer, at time.Time) *http.Request {
+		r, err := StatisticsDeleteRequest(t.Context(), s, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	replayed := func() *http.Request { return batch(alice, 1, Epoch()) }
+	at := Epoch().Add(time.Minute)
+	steps := []struct {
+		name       string
+		req        *http.Request
+		status     int
+		alice, bob int
+		requests   int
+		advance    time.Duration
+	}{
+		{"batch before", replayed(), 202, 1, 0, 0, 0},
+		{"batch of another id", batch(bob, 1, Epoch()), 202, 1, 1, 0, time.Minute},
+		{"another id asks", func() *http.Request {
+			r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, ingest.PathStatisticsDelete(alice.ID()), nil)
+			_ = ingest.SignErasure(r, bob, at)
+			return r
+		}(), 401, 1, 1, 0, 0},
+		{"batch signature", ownPost(t, alice, ingest.PathStatisticsDelete(alice.ID()), nil, at), 401, 1, 1, 0, 0},
+		{"erasure", erase(alice, at), 202, 0, 1, 1, 0},
+		{"batch from before again", replayed(), 202, 0, 1, 1, 0},
+		{"queued batch from before", batch(alice, 2, at.Add(-time.Second)), 202, 0, 1, 1, 0},
+		{"batch at the same second", batch(alice, 3, at), 202, 0, 1, 1, 0},
+		{"batch after", batch(alice, 4, at.Add(time.Second)), 202, 1, 1, 1, 0},
+		{"the same erasure replayed", erase(alice, at), 202, 1, 1, 1, 0},
+		{"an earlier erasure arrives late", erase(alice, at.Add(-time.Second)), 202, 1, 1, 1, 0},
+		{"a second erasure", erase(alice, at.Add(2*time.Second)), 202, 0, 1, 2, 0},
+	}
+	for _, s := range steps {
+		w := serve(e, s.req)
+		answer(t, w)
+		stored := map[string]int{}
+		for _, b := range e.Batches() {
+			stored[b.ID]++
+		}
+		if w.Code != s.status || stored[alice.ID()] != s.alice || stored[bob.ID()] != s.bob || len(e.Requests()) != s.requests {
+			t.Fatalf("%s: status %d, stored %v, %d requests", s.name, w.Code, stored, len(e.Requests()))
+		}
+		clock = clock.Add(s.advance)
+	}
+	got := e.Requests()[0]
+	if got.Kind != KindStatisticsDelete || got.ID != alice.ID() {
+		t.Fatalf("request = %+v", got)
+	}
+	if _, err := ingest.VerifyStoredErasure(http.MethodPost, got.Target, got.Header, got.Body); err != nil {
+		t.Fatalf("stored erasure does not re-verify: %v", err)
+	}
+}
+
+func TestStatisticsDeleteTombstonesAndKnobs(t *testing.T) {
+	alice, bob, carol := ident(t, 1), ident(t, 2), ident(t, 3)
+	e := NewEdge(Config{})
+	e.Merge(alice.ID(), bob.ID())
+	e.Delete(carol.ID())
+	e.FailNext(ingest.KindUnavailable, time.Minute, 1)
+	for _, tt := range []struct {
+		signer sign.Signer
+		kind   ingest.ErrorKind
+	}{{alice, ingest.KindMerged}, {carol, ingest.KindDeleted}, {bob, ingest.KindUnavailable}, {bob, ""}} {
+		r, err := StatisticsDeleteRequest(t.Context(), tt.signer, Epoch())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a := answer(t, serve(e, r)); a.Error != tt.kind {
+			t.Fatalf("kind = %q, want %q", a.Error, tt.kind)
+		}
+	}
+}

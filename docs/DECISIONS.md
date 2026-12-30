@@ -381,3 +381,16 @@ Supersedes the bounds of 3. `v` stays 2: nothing had launched.
 - **20 days per batch** instead of 90: more full days do not fit into 64 KiB. Days up to 90 back are still taken.
 - The bounds per phone and `devices.count` go: there is one phone. Two relations stay in `Clip`.
 - `Decode` now uses `encoding/json/v2`, so a key given twice and names in another case are refused, as everywhere else.
+
+## 29. Erasing statistics is a request of its own, ordered by the signed time (2026-12-30)
+
+The maintainer decided that a person can erase what was sent and keep the ID with its payments. Details taken without the
+maintainer, specified in `ingest/README.md`:
+
+- **A context of its own** next to its own path. The path is signed anyway, but every other write of an ID shares
+  `popcan-ingest-v2`; an erasure cannot be undone, so it does not rest on the path alone.
+- **The signed time is the border,** not the time of arrival. Edges receive in any order and hold batches back, so only the
+  sender's own clock says what came before. It also makes a replay harmless: it covers nothing newer.
+- **The same second goes.** Times are whole seconds; keeping a batch somebody wanted erased is worse than losing one, and
+  the sender can sign the next batch a second later.
+- **No body.** There is nothing to choose, and a refused body leaves no field that somebody expects to work.

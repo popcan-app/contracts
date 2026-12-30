@@ -22,3 +22,4 @@
 8. Bundle, state and export that can grow; flags, cohorts, edges, minimum version and audience removed from the bundle —
    done 2026-12-30 (DECISIONS 26, 27).
 9. The new list of counters, labels of the server and models of a day in `ingest` — done 2026-12-30 (DECISIONS 28).
+10. The signed erasure of statistics that keeps the ID — done 2026-12-30 (DECISIONS 29).

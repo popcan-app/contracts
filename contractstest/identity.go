@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/popcan-app/contracts/bundle"
@@ -22,6 +23,8 @@ const (
 	KindMerge  = "merge"
 	KindDelete = "delete"
 	KindExport = "export"
+
+	KindStatisticsDelete = "statistics-delete"
 )
 
 type Request struct {
@@ -172,6 +175,57 @@ func (e *Edge) postDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusAccepted, ingest.Accepted{ServerTime: now, Accepted: true})
+}
+
+func (e *Edge) postStatisticsDelete(w http.ResponseWriter, r *http.Request) {
+	now := e.now()
+	body, ok := e.readBody(w, r, now)
+	if !ok {
+		return
+	}
+	erasure, err := ingest.VerifyErasure(r, body, now, sign.Window)
+	if err != nil {
+		kind := signatureKind(err)
+		if errors.Is(err, ingest.ErrShape) {
+			kind = ingest.KindShape
+		}
+		e.refuse(w, now, kind, 0, "")
+		return
+	}
+	if kind, retry, into, refused := e.gate(erasure.ID); refused {
+		e.refuse(w, now, kind, retry, into)
+		return
+	}
+	if e.erase(erasure, Request{
+		Kind: KindStatisticsDelete, ID: erasure.ID, Target: sign.RequestTarget(r), Header: r.Header.Clone(), Body: body, Received: now,
+	}) {
+		e.refuse(w, now, ingest.KindUnavailable, time.Minute, "")
+		return
+	}
+	writeJSON(w, http.StatusAccepted, ingest.Accepted{ServerTime: now, Accepted: true})
+}
+
+func (e *Edge) erase(erasure ingest.Erasure, rec Request) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if at, ok := e.erased[erasure.ID]; ok && !erasure.At.After(at) {
+		return false
+	}
+	if len(e.requests) >= e.maxBatches {
+		return true
+	}
+	e.requests = append(e.requests, rec)
+	e.erased[erasure.ID] = erasure.At
+	e.batches = slices.DeleteFunc(e.batches, func(b Received) bool { return b.ID == erasure.ID && erasure.Covers(b.SignedAt) })
+	return false
+}
+
+func StatisticsDeleteRequest(ctx context.Context, s sign.Signer, now time.Time) (*http.Request, error) {
+	r := httptest.NewRequestWithContext(ctx, http.MethodPost, ingest.PathStatisticsDelete(s.ID()), nil)
+	if err := ingest.SignErasure(r, s, now); err != nil {
+		return nil, err
+	}
+	return r, nil
 }
 
 func (e *Edge) postExport(w http.ResponseWriter, r *http.Request) {

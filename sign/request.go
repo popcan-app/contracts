@@ -100,11 +100,26 @@ func VerifyRequestAs(r *http.Request, context string, body []byte, now time.Time
 }
 
 func idRequestContext(context string) bool {
-	return context == ContextIngest || context == ContextExportRead
+	return context == ContextIngest || context == ContextExportRead || context == ContextStatisticsDelete
 }
 
 func VerifyStored(method, target string, h http.Header, body []byte) (string, error) {
 	return verifyStored(method, target, h, ContextIngest, body)
+}
+
+func VerifyStoredAs(method, target string, h http.Header, context string, body []byte) (string, error) {
+	if !idRequestContext(context) {
+		return "", ErrContext
+	}
+	return verifyStored(method, target, h, context, body)
+}
+
+func SentAt(h http.Header) (time.Time, error) {
+	v := h.Get(HeaderSentAt)
+	if v == "" {
+		return time.Time{}, ErrUnsigned
+	}
+	return parseSentAt(v)
 }
 
 func verifyStored(method, target string, h http.Header, context string, body []byte) (string, error) {
@@ -156,11 +171,7 @@ func parseSentAt(v string) (time.Time, error) {
 }
 
 func checkClock(h http.Header, now time.Time, window time.Duration) error {
-	v := h.Get(HeaderSentAt)
-	if v == "" {
-		return ErrUnsigned
-	}
-	t, err := parseSentAt(v)
+	t, err := SentAt(h)
 	if err != nil {
 		return err
 	}

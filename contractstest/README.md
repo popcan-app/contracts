@@ -34,6 +34,11 @@ with the fixture keys; `ExportRequest` and `ExportRead` build the signed export 
   pass the tombstones and `FailNext`, and an export body must decode with `export.DecodeRequest` (422 otherwise).
   `Requests()` returns what was recorded (`Kind` `merge`, `delete` or `export`, the canonical ID, `Into` for merges,
   the recipient hash for exports, raw headers and body).
+- `POST /v2/ids/{id}/statistics/delete` needs `ingest.SignErasure` by the path's ID (`StatisticsDeleteRequest` builds it;
+  401 otherwise, 422 for a body), passes the tombstones and `FailNext`, is recorded with `Kind` `statistics-delete`,
+  removes this ID's covered batches from `Batches()` and from then on answers 202 to a covered batch without storing it.
+  A repeat, or an erasure signed before the last one, answers 202 and changes nothing. The state is not touched:
+  set the newer one with `SetState`.
 - `GET /v2/ids/{id}/export` serves the document set with `SetExport` (nil removes it) to a read signed with
   `export.SignRead` by that ID; an exact repeat of a read (same signer, time and signature) is 401, as are foreign,
   stale and ingest-context signatures; 409/410 for tombstoned IDs; 404 when none is set, or when the stored document

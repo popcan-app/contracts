@@ -58,8 +58,30 @@ error texts, hours and minutes of events.
   never exceeds `skills.runs` and `repairs.fixed` never exceeds `repairs.done` (a missing whole counts as 0). A counter or
   model that comes to 0 is removed. Unknown keys are left alone.
 - Errors carry field names only, never values (SEC-3). Nothing here panics on any input (fuzzed: `FuzzDecode`,
-  `FuzzInflate`, `FuzzDecodeAnswer`).
+  `FuzzInflate`, `FuzzDecodeAnswer`, `FuzzVerifyStoredErasure`).
 - Every output is deterministic: `dropped` and clipped keys are sorted, maps encode in key order.
+
+## Erasing statistics
+
+`POST /v2/ids/{id}/statistics/delete` (`PathStatisticsDelete`) erases what an ID has sent and keeps the ID. The body is
+empty. It is signed under a context of its own, `popcan-statistics-delete-v1` (`SignErasure`), so no captured batch,
+export or delete request can stand in for it, and it stands in for none of them. `VerifyErasure` checks the clock, the
+signature, the method, that the path names the signer and that the body is empty; `VerifyStoredErasure` checks the same
+without a clock. Both return `Erasure{ID, At}`, `At` being the signed `Popcan-Sent-At`. The edge answers like for the
+other signed writes (`202`, or an error of the table below).
+
+- **What goes:** every batch of the ID signed at or before `At` (`Erasure.Covers`), raw or counted, and all that came from
+  it: counters, installations, unlocks and progress. A batch signed at the same second goes too.
+- **What stays:** the ID, its payments, subscriptions, tickets and links for payment. Rewards that follow from what stays
+  (support, joining IDs) are counted again from it.
+- **Nothing comes back.** The receiver remembers the latest `At` of an ID and drops every batch it covers, whenever it
+  arrives: one that waited on an edge, was sent again or is replayed. The sender gets `202`, so that it stops sending it.
+- **Later batches count as new.** An erasure repeated, or arriving after a later one, changes nothing: its `At` covers
+  nothing that is still there.
+- **Merges:** the erasure of an ID covers its own batches and those of every ID merged into it by then. An erasure of the
+  source from before the merge goes on covering the source's batches, not those of the target.
+- **The sender** drops what it has not sent yet, signs its next batch at a later second than the erasure, also after its
+  clock was set back, and goes on with `seq`. Switching statistics off sends nothing and erases nothing.
 
 ## Answers
 

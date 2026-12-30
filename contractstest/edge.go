@@ -30,6 +30,7 @@ type Received struct {
 	Body     []byte
 	Batch    ingest.Batch
 	Dropped  []string
+	SignedAt time.Time
 	Received time.Time
 }
 
@@ -63,6 +64,7 @@ type Edge struct {
 	merges        map[string]bool
 	exports       map[string][]byte
 	reads         map[string]bool
+	erased        map[string]time.Time
 	referrals     map[referralKey]string
 	clicks        []Click
 }
@@ -78,6 +80,7 @@ func NewEdge(cfg Config) *Edge {
 		merges:     map[string]bool{},
 		exports:    map[string][]byte{},
 		reads:      map[string]bool{},
+		erased:     map[string]time.Time{},
 		referrals:  map[referralKey]string{},
 	}
 	if e.now == nil {
@@ -92,6 +95,7 @@ func NewEdge(cfg Config) *Edge {
 	e.mux.HandleFunc("GET /v2/ids/{id}/state", e.getState)
 	e.mux.HandleFunc("POST "+ingest.PathMerges, e.postMerge)
 	e.mux.HandleFunc("POST /v2/ids/{id}/delete", e.postDelete)
+	e.mux.HandleFunc(ingest.PatternStatistics, e.postStatisticsDelete)
 	e.mux.HandleFunc("POST /v2/ids/{id}/export", e.postExport)
 	e.mux.HandleFunc("GET /v2/ids/{id}/export", e.getExport)
 	e.mux.HandleFunc("GET /r/{provider}/{plan}", e.redirect)
@@ -192,9 +196,14 @@ func (e *Edge) postBatch(w http.ResponseWriter, r *http.Request) {
 		e.refuse(w, now, ingest.KindShape, 0, "")
 		return
 	}
+	signedAt, err := sign.SentAt(r.Header)
+	if err != nil {
+		e.refuse(w, now, ingest.KindClock, 0, "")
+		return
+	}
 	if full := e.store(Received{
 		ID: popID, Method: r.Method, Target: sign.RequestTarget(r), Header: r.Header.Clone(),
-		Body: body, Batch: b, Dropped: dropped, Received: now,
+		Body: body, Batch: b, Dropped: dropped, SignedAt: signedAt, Received: now,
 	}); full {
 		e.refuse(w, now, ingest.KindUnavailable, time.Minute, "")
 		return
@@ -223,7 +232,8 @@ func (e *Edge) store(rec Received) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	key := replayKey{id: rec.ID, instance: rec.Batch.Instance, seq: rec.Batch.Seq}
-	if e.seen[key] {
+	at, ok := e.erased[rec.ID]
+	if e.seen[key] || (ok && (ingest.Erasure{At: at}).Covers(rec.SignedAt)) {
 		return false
 	}
 	if len(e.batches) >= e.maxBatches {

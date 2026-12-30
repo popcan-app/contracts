@@ -1,7 +1,7 @@
 # Architecture
 
-`id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses only `id` (to check the `into`
-of a merged answer) and `contractstest` uses it. `bundle` also uses `id` to compare IDs.
+`id` → `sign` → (`bundle`, `paytoken`, `sign/signtest`) → `contractstest`. `ingest` uses `id` (to check the `into`
+of a merged answer) and `sign` (for the erasure), and `contractstest` uses it. `bundle` also uses `id` to compare IDs.
 `calls` and `phone` import no other package here.
 Nothing imports outside the standard library.
 
@@ -16,6 +16,8 @@ Signing contexts, one per message type, never sharing a prefix. Every signature 
 | --- | --- | --- |
 | `popcan-ingest-v2` | ID key | HTTP requests to edges (batches, state, delete, export): `METHOD\ntarget\nsentAt\nhex(sha256(wire body))` |
 | `popcan-merge-v1` | both ID keys | the merge request, same message as above, in `Popcan-Signature-From` and `-Into` |
+| `popcan-export-read-v1` | ID key | the export read, same message as above |
+| `popcan-statistics-delete-v1` | ID key | erasing the statistics of an ID, same message as above |
 | `popcan-pay-v1` | ID key | the pay token's JSON |
 | `popcan-root-v1` | root key | canonical JSON of a certificate of a bundle or core key |
 | `popcan-bundle-v1` | bundle key | `kind + "\n" + canonical JSON` of a bundle, per-ID state or export |

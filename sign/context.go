@@ -15,13 +15,14 @@ const (
 	ContextBundle = "popcan-bundle-v1"
 	ContextCore   = "portal-core-v1"
 
-	ContextExportRead = "popcan-export-read-v1"
+	ContextExportRead       = "popcan-export-read-v1"
+	ContextStatisticsDelete = "popcan-statistics-delete-v1"
 )
 
 func Contexts() []string {
 	return []string{
 		ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore,
-		ContextExportRead,
+		ContextExportRead, ContextStatisticsDelete,
 	}
 }
 

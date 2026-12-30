@@ -5,8 +5,9 @@ Context-bound Ed25519 signatures and the signed HTTP requests between instances,
 ## Contexts
 
 Every signature covers `context + "\n" + message`. The contexts, one per message type, are `Contexts()`:
-`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `portal-core-v1` and
-`popcan-export-read-v1` (used by `export` for the signed export read). A withdrawn context is never used again.
+`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `portal-core-v1`,
+`popcan-export-read-v1` (used by `export` for the signed export read) and `popcan-statistics-delete-v1` (used by `ingest`
+for erasing statistics). A withdrawn context is never used again.
 No context is a prefix of another and none contains a newline, so a signature made for one message type never
 verifies as another (tested for every pair). `Sign` and `Verify` refuse unknown contexts (`ErrContext`).
 
@@ -24,10 +25,10 @@ bytes when the request is gzip-encoded), so an edge verifies before it inflates 
   `Window`, 10 minutes, means `Window`), then the signature, and returns the signer's canonical `pop1…` ID. An ID with
   any other prefix is refused.
 - `SignRequestAs(r, signer, context, body, now)` and `VerifyRequestAs(r, context, body, now, window)` do the same
-  under another single-key request context; only `popcan-ingest-v2` and `popcan-export-read-v1` are allowed
-  (`ErrContext` otherwise), so an export read never verifies as a batch or the other way round.
+  under another single-key request context; only `popcan-ingest-v2`, `popcan-export-read-v1` and
+  `popcan-statistics-delete-v1` are allowed (`ErrContext` otherwise), so none of these requests verifies as another.
 - `VerifyStored(method, target, header, body)` checks the same signature without a clock, for the core re-verifying a
-  raw request an edge stored days earlier. Freshness is the edge's job; replay protection (`(id, instance, seq)`) is
+  raw request an edge stored days earlier; `VerifyStoredAs` takes the context. `SentAt(header)` reads the signed time. Freshness is the edge's job; replay protection (`(id, instance, seq)`) is
   the receiver's job.
 - Merges: `SignMerge` signs with both keys under `popcan-merge-v1` into `Popcan-Signature-From` and
   `Popcan-Signature-Into`; `Popcan-Id` names the source. `VerifyMerge` and `VerifyStoredMerge` decode the merge
