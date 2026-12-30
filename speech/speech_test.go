@@ -222,7 +222,7 @@ func TestWhatIsRefused(t *testing.T) {
 		{"a language twice", all, func(m obj) { l := at(m, "models", 2, "languages").([]any); l[1] = l[0] }, true},
 		{"a language by its name", all, model(set("code", "English"), "languages", 0), false},
 		{"a language the program does not know", all, model(set("codes", []any{}), "languages", 0), false},
-		{"a clip in another language", all, model(set("language", "lt"), "clip"), true},
+		{"a clip in no language", all, model(set("language", ""), "clip"), false},
 		{"a clip without its text", all, model(unset("text"), "clip"), false},
 	}, offers(t), OfferSchema(), func(b []byte) error { _, err := DecodeOffer(b); return err })
 }

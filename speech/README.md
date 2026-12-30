@@ -78,7 +78,8 @@ When several are true, the server names the first of this table. With `here` no 
   meets. Where models are offered there is always one without needs.
 - **Models.** `speech` (finds voices) and `language` (guesses the language) belong to every recogniser. When two recognisers know a language
   the first counts. `languages` has the `code` of the settings and the `codes` the program has for it.
-- **`clip`** is a recording for trying the device: the program gets it with `language`, one of the `codes`, and must write exactly `text`.
+- **`clip`** is a recording for trying the device: the program gets it with `language`, a code
+  the model knows though perhaps none of the owner's languages, and must write exactly `text`.
 - Nothing installed is an empty list of programs and of models.
 
 ## Where a phrase begins and ends

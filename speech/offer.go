@@ -78,7 +78,8 @@ type Language struct {
 	Codes []string `json:"codes"`
 }
 
-// Clip is a recording for the trial of a device. Language is the code the program gets with it, Text what it writes.
+// Clip is a recording for the trial of a device. Language is the code the program gets with it, one the model knows and
+// perhaps none of the owner's; Text is what it writes.
 type Clip struct {
 	Asset
 	Language string `json:"language"`
@@ -114,15 +115,15 @@ func (m Model) valid() bool {
 	if len(m.Languages) == 0 || len(m.Languages) > MaxLanguages || m.Clip == nil {
 		return false
 	}
-	var names, codes []string
+	var names []string
 	for _, l := range m.Languages {
 		if !l.valid() {
 			return false
 		}
-		names, codes = append(names, l.Code), append(codes, l.Codes...)
+		names = append(names, l.Code)
 	}
 	c := m.Clip
-	return unique(names) && c.valid() && known(codes, c.Language) && goodText(c.Text, MaxText)
+	return unique(names) && c.valid() && goodText(c.Language, maxCode) && goodText(c.Text, MaxText)
 }
 
 func (o Offer) Validate() error {
