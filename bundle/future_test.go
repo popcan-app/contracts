@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -280,6 +281,63 @@ func TestLocalesReadersRefuse(t *testing.T) {
 				t.Errorf("%s: err = %v, want field %s", tt.name, err, fields[i]+tt.suffix)
 			}
 		}
+	}
+}
+
+func TestHostileLocaleKeys(t *testing.T) {
+	payload, err := Marshal(sampleBundle())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const text = `:{"title":"x","description":"y"}`
+	keys := func(n int, key func(int) string) string {
+		var s strings.Builder
+		for i := range n {
+			s.WriteString(`"` + key(i) + `"` + text + `,`)
+		}
+		return s.String()
+	}
+	odd := func(i int) string { return fmt.Sprintf("odd_%d", i) }
+	free := MaxLocales - len(sampleBundle().Catalog[0].Texts)
+	c := cert(t, rootKey, bundleKey, PurposeBundle)
+	for _, tt := range []struct {
+		name string
+		add  string
+		err  error
+	}{
+		{"odd keys up to the cap", keys(free, odd), nil},
+		{"one odd key over the cap", keys(free+1, odd), ErrInvalid},
+		{"thousands of odd keys", keys(20_000, odd), ErrInvalid},
+		{"thousands of locales", keys(20_000, func(i int) string {
+			return string([]byte{'a' + byte(i/676%26), 'a' + byte(i/26%26), 'a' + byte(i%26)}) + fmt.Sprintf("-%03d", i/17576)
+		}), ErrInvalid},
+		{"equal once the case is folded", `"PT-br"` + text + `,"pt-br"` + text + `,"pt_BR"` + text + `,"EN"` + text + `,`, nil},
+		{"equal once Unicode is folded", `"\uff45\uff4e"` + text + `,"e\u0301n"` + text + `,"\u00e9n"` + text + `,`, nil},
+		{"spaces and NUL around a locale", `" en"` + text + `,"en "` + text + `,"en\u0000"` + text + `,"en\n"` + text + `,`, nil},
+		{"odd key twice, once escaped", `"de_DE"` + text + `,"de\u005fDE"` + text + `,`, ErrPayload},
+		{"key at the cap in bytes", `"` + strings.Repeat("\u00e9", maxLocaleKey/2) + `"` + text + `,`, nil},
+		{"key over the cap in bytes", `"` + strings.Repeat("\u00e9", maxLocaleKey/2) + `a"` + text + `,`, ErrInvalid},
+		{"key of a megabyte", `"` + strings.Repeat("a", 1<<20) + `"` + text + `,`, ErrInvalid},
+		{"invalid UTF-8", "\"en\xff\"" + text + `,`, ErrPayload},
+		{"overlong UTF-8", "\"\xc1\xa5n\"" + text + `,`, ErrPayload},
+		{"half a surrogate pair", `"\ud800"` + text + `,`, ErrPayload},
+		{"no text", `"de_DE":null,`, ErrInvalid},
+		{"text of another type", `"de_DE":["x"],`, ErrInvalid},
+		{"text without a required field", `"de_DE":{"title":"x"},`, ErrInvalid},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			hostile := bytes.Replace(payload, []byte(`"texts":{"en":{"description":"Rotate`), []byte(`"texts":{`+tt.add+`"en":{"description":"Rotate`), 1)
+			if bytes.Equal(hostile, payload) {
+				t.Fatal("nothing was added")
+			}
+			got, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, hostile), now)
+			if !errors.Is(err, tt.err) {
+				t.Fatalf("err = %v, want %v", err, tt.err)
+			}
+			if err == nil && !reflect.DeepEqual(got, sampleBundle()) {
+				t.Fatalf("reads as %+v", got.Catalog[0].Texts)
+			}
+		})
 	}
 }
 
