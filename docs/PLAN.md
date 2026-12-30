@@ -21,3 +21,4 @@
    `preview` asset on catalog entries and variants, and the fake edge's identity routes and failure knobs — done 2026-12-05.
 8. Bundle, state and export that can grow; flags, cohorts, edges, minimum version and audience removed from the bundle —
    done 2026-12-30 (DECISIONS 26, 27).
+9. The new list of counters, labels of the server and models of a day in `ingest` — done 2026-12-30 (DECISIONS 28).

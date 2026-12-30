@@ -159,9 +159,9 @@ func TestStoredBatchReverifies(t *testing.T) {
 	owner := ident(t, 1)
 	e := NewEdge(Config{})
 	b := Batch(7, today)
-	b.Days[0].Counters["input.swipes"] = 3
+	b.Days[0].Counters["chats.secret"] = 3
 	w := serve(e, mustBatch(t, owner, b, Epoch(), true))
-	if a := answer(t, w); !a.Accepted || len(a.Dropped) != 1 || a.Dropped[0] != "input.swipes" {
+	if a := answer(t, w); !a.Accepted || len(a.Dropped) != 1 || a.Dropped[0] != "chats.secret" {
 		t.Fatalf("answer = %+v", a)
 	}
 	got := e.Batches()

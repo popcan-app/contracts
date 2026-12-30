@@ -115,12 +115,11 @@ func Batch(seq int64, date string) ingest.Batch {
 		V:        ingest.Version,
 		Instance: "in_contractstest1",
 		Seq:      seq,
-		Server:   ingest.Server{Version: "0.0.0-test", Bundle: 0, Channel: "stable"},
+		Server:   ingest.Server{Version: "0.0.0-test", Arch: ingest.ArchAMD64, Kind: ingest.MachineUnknown},
 		Days: []ingest.Day{{
 			Date:     date,
-			Online:   true,
-			Counters: map[string]int64{"devices.online_minutes": 60},
-			Gauges:   map[string]int64{"devices.count": 1},
+			Counters: map[string]int64{ingest.KeyPhoneReadyMinutes: 60},
+			Gauges:   map[string]int64{ingest.KeyMachinesCount: 1},
 		}},
 	}
 }

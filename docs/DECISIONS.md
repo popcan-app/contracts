@@ -363,3 +363,21 @@ every older reader refuse the whole document (14, 15), so the format could not c
   field an old reader must not ignore cannot be added, without a new `v`.
 - **Certificates stay closed.** A new field in a certificate would most likely limit what its key may sign, and an old
   reader must not skip a limit. Requests to an edge stay strict too: the edge decides what it stores and forwards.
+
+## 28. The ingest list answers questions, in coarse numbers (2026-12-30)
+
+The maintainer decided what an installation counts and sends. The old registry counted things the product no longer has,
+or that answer nothing; `ingest` has a new closed list of 87 keys (`ingest/README.md`) and no reader of the old one.
+Supersedes the bounds of 3. `v` stays 2: nothing had launched.
+
+- **Most keys are flags,** yes or no for a day; no key says at what hour something happened. Calls and SMS are flags.
+- **The rounding is part of the contract.** Each key has a step, and a value finer than its step is refused. A mistake in
+  a sender then shows in its first test instead of sending exact numbers for months. Clipping it silently was rejected for
+  that reason.
+- **Labels of the server** (`arch`, `kind`, `apps`) replace `bundle` and `channel`, which nobody read. `arch` and `kind` are
+  closed; an edge is updated before a sender uses a new word.
+- **Models and apps are checked by form only,** because their lists grow without a release here. What is not on the
+  published list travels as `other`.
+- **20 days per batch** instead of 90: more full days do not fit into 64 KiB. Days up to 90 back are still taken.
+- The bounds per phone and `devices.count` go: there is one phone. Two relations stay in `Clip`.
+- `Decode` now uses `encoding/json/v2`, so a key given twice and names in another case are refused, as everywhere else.

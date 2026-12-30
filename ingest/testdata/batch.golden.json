@@ -1,29 +1,51 @@
 {
   "v": 2,
   "instance": "in_5kq2w8c9x3m1t7ba",
-  "seq": 412,
+  "seq": 41,
   "server": {
     "version": "0.7.0",
-    "bundle": 18,
-    "channel": "stable"
+    "arch": "amd64",
+    "kind": "unknown",
+    "apps": [
+      "immich",
+      "other"
+    ]
   },
   "days": [
     {
       "date": "2026-12-04",
-      "online": true,
       "counters": {
-        "devices.online_minutes": 4320,
-        "input.scrolls": 830,
-        "screen.rotations": 14
+        "agent.day": 1,
+        "agent.tokens.claude": 420000,
+        "backups.away": 1,
+        "backups.made": 1,
+        "chats.started": 5,
+        "inbox.app_notes": 1,
+        "panel.wide": 1,
+        "phone.ready_minutes": 1380,
+        "phone.updates": 1,
+        "phone.watch_minutes": 40,
+        "section.home": 1,
+        "section.phone": 1,
+        "section.tasks": 1,
+        "section.usage": 1,
+        "skills.runs": 14,
+        "skills.runs_ok": 13,
+        "tasks.runs": 10
+      },
+      "models": {
+        "claude-opus-5-6": 400000,
+        "other": 20000
       },
       "gauges": {
-        "devices.count": 3,
-        "uptime.longest_device_minutes": 59040
+        "machines.count": 1,
+        "phone.apps": 35,
+        "server_apps.count": 3,
+        "skills.count": 5
       }
     },
     {
-      "date": "2026-12-03",
-      "online": false
+      "date": "2026-12-03"
     }
   ]
 }

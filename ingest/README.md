@@ -1,7 +1,7 @@
 # ingest
 
-The instance → edge contract, v2: the batch envelope, its closed counter and gauge registry, the plausibility bounds
-per key and day, the edge's answers and the limits. Pure: no I/O, no clock (dates are checked against a `now` the
+The instance → edge contract, v2: the batch envelope, its closed list of counters and gauges with the bounds and
+roundings per key and day, the edge's answers and the limits. Pure: no I/O, no clock (dates are checked against a `now` the
 caller passes).
 
 ## Wire format
@@ -13,28 +13,50 @@ wire, so an edge verifies before it inflates or parses. The body is JSON, option
 | Field | Rule |
 | --- | --- |
 | `v` | `2` |
-| `instance` | `in_` and 8 to 32 of `[a-z0-9]` |
+| `instance` | `in_` and 8 to 32 of `[a-z0-9]`, a random name of the installation |
 | `seq` | at least 1; the edge drops a repeated `(id, instance, seq)` |
 | `server.version` | 1 to 32 printable ASCII characters |
-| `server.bundle` | the bundle version the instance holds, at least 0 |
-| `server.channel` | 1 to 16 of `[a-z0-9-]` |
-| `days` | 1 to `MaxDays` (90) days, each date `YYYY-MM-DD` once |
-| `days[].counters` | known counter keys with values above 0 (deltas for that UTC day) |
-| `days[].gauges` | known gauge keys with values of at least 0 (maxima for that UTC day) |
+| `server.arch` | `amd64` or `arm64` |
+| `server.kind` | `mac`, `pc`, `server` or `unknown` |
+| `server.apps` | optional; at most 13 names of 1 to 32 of `[a-z0-9-]`, ascending, each once |
+| `days` | 1 to `MaxDays` (20) days, each date `YYYY-MM-DD` (UTC) once |
+| `days[].counters` | known counters and flags with values above 0: what was added to that UTC day since the batch before |
+| `days[].models` | tokens per model, at most 8 models a day, values above 0 |
+| `days[].gauges` | known gauges with values of at least 0: the highest of that UTC day |
+
+A server that was away longer than 20 days sends the days in several batches, oldest first. A batch with 20 days, every
+key and the longest names stays within `MaxBody`.
+
+**Kinds.** A `flag` says "on this day, yes": its value is 1. A `counter` adds up during the day. A `gauge` is the highest
+value of the day. "Once ever" flags are sent on one day in the life of an installation. Flags and counters both stand in
+`counters`.
+
+**Rounding** happens on the sender, on the total of the day: `Key.Round(total)`, and `RoundTokens` for a model. A second
+batch for the same day carries the difference between the two rounded totals, and leaves a key out when it is 0. So every
+value is a multiple of its step, and a batch with a finer one is refused: an exact number cannot leave by mistake.
+
+**Names of models and apps** are not a closed list here, because the lists grow without a release of this module. A model
+is 1 to 80 of `[A-Za-z0-9._:@-]`, starting with a letter or digit (`ValidModel`), as in the price list of the bundle. The
+sender puts everything that is not on the published list, an own or private name above all, under `other` (`Other`); the
+receiver does the same with names it does not know. `other` counts as one of the 8 models and one of the 13 apps.
+
+**Never in a batch:** addresses, host names, names of people, phones, skills, tasks, files or phone apps, texts, prompts,
+error texts, hours and minutes of events.
 
 ## Guarantees
 
 - `Inflate` accepts identity and gzip only, refuses more than `MaxCompressed` (16 KiB) compressed and stops reading at
   `MaxBody` (64 KiB) decoded, so a gzip bomb costs at most 64 KiB. Bytes after the first gzip member are ignored.
-- `Decode` refuses more than `MaxBody`, rejects unknown fields at every level of the envelope, trailing data, floats
-  and out-of-range integers. Unknown counter or gauge keys, and keys in the wrong map, are removed and returned as
-  `dropped` (sorted, unique, at most 64), never an error. Then it runs `Validate`.
+- `Decode` refuses more than `MaxBody`, unknown fields at every level of the envelope, field names in another case, a key
+  given twice, invalid UTF-8, trailing data, floats and out-of-range integers. Unknown counters and gauges, and keys in
+  the wrong map, are removed and returned as `dropped` (sorted, unique, at most 64), never an error. Then it runs
+  `Validate`.
 - `Validate` returns a `*ShapeError` naming the field (matches `ErrShape`); `ValidateDates(now)` rejects a day more than
-  one day ahead of `now` or more than 90 days behind it (`ErrDate`).
-- `Clip` brings one day within the bounds below, in place, and returns the clipped keys sorted. Bounds are per
-  instance and UTC day. Per-device bounds multiply by that day's `devices.count` (missing or 0 counts as 1, capped at
-  256). `devices.shade_only` never exceeds `devices.count` (missing counts as 0); `screen.minutes_landscape` never
-  exceeds `screen.minutes` when both are present. Negative values clip to 0. Unknown keys are left alone.
+  one day ahead of `now` or more than `MaxPastDays` (90) behind it (`ErrDate`).
+- `Clip` brings one day within the bounds below, in place, and returns the clipped names sorted. Bounds are per
+  instance and UTC day, so a receiver clips the day it has added up, not only each batch. `Relations`: `skills.runs_ok`
+  never exceeds `skills.runs` and `repairs.fixed` never exceeds `repairs.done` (a missing whole counts as 0). A counter or
+  model that comes to 0 is removed. Unknown keys are left alone.
 - Errors carry field names only, never values (SEC-3). Nothing here panics on any input (fuzzed: `FuzzDecode`,
   `FuzzInflate`, `FuzzDecodeAnswer`).
 - Every output is deterministic: `dropped` and clipped keys are sorted, maps encode in key order.
@@ -50,61 +72,96 @@ ID, returned in its canonical `pop1…` form.
 
 ## Registry and bounds
 
-The closed list of keys. A new key is a change here and in both consumers (MOD-9). `TestBoundsDocumented` keeps this
-table equal to the code.
+The closed list of keys. A new key is a change here and in both consumers (MOD-9). `TestBoundsDocumented` keeps the first
+four columns equal to the code. `KeySection`, `KeyPhoneFault`, `KeyAgentFault` and `KeyAgentTokens` give the key of a
+member of a family and refuse any other word. The bound of a model is that of `agent.tokens.*`.
 
-| Key | Kind | Bound per day |
-| --- | --- | --- |
-| `apps.installed` | counter | 1000 |
-| `backups.exported` | counter | 100 |
-| `backups.imported` | counter | 100 |
-| `clients.paired` | counter | 100 |
-| `clients.pwa_installs` | counter | 100 |
-| `clipboard.syncs` | counter | 10000 |
-| `dev.crashes_viewed` | counter | 10000 |
-| `dev.frida_runs` | counter | 10000 |
-| `dev.logcat_opens` | counter | 10000 |
-| `dev.routes_simulated` | counter | 10000 |
-| `dev.traffic_rules` | counter | 10000 |
-| `dev.webview_sessions` | counter | 1000 |
-| `devices.count` | gauge | 256 |
-| `devices.created` | counter | 256 |
-| `devices.deleted` | counter | 256 |
-| `devices.eco_minutes` | counter | 1440 × devices.count |
-| `devices.image_updates` | counter | 16 × devices.count |
-| `devices.online_minutes` | counter | 1440 × devices.count |
-| `devices.reconcile_recoveries` | counter | 288 × devices.count |
-| `devices.shade_only` | gauge | 256 |
-| `devices.update_rollbacks` | counter | 16 × devices.count |
-| `devices.wakeups` | counter | 288 × devices.count |
-| `input.keys` | counter | 1000000 |
-| `input.scrolls` | counter | 1000000 |
-| `input.taps` | counter | 1000000 |
-| `mcp.actions` | counter | 500000 |
-| `mcp.agent_minutes` | counter | 92160 |
-| `mcp.calls` | counter | 500000 |
-| `mcp.takeovers` | counter | 10000 |
-| `notifications.captured` | counter | 100000 |
-| `notifications.digests` | counter | 1440 |
-| `notifications.dismissed` | counter | 100000 |
-| `notifications.forwarded` | counter | 100000 |
-| `notifications.replied` | counter | 10000 |
-| `panel.dark_theme` | counter | 1000 |
-| `panel.mascot_pokes` | counter | 10000 |
-| `panel.minutes` | counter | 11520 |
-| `panel.sessions` | counter | 10000 |
-| `screen.minutes` | counter | 11520 |
-| `screen.minutes_landscape` | counter | 11520 |
-| `screen.rotations` | counter | 10000 |
-| `screen.sessions` | counter | 1000 |
-| `screen.sessions_night` | counter | 1000 |
-| `server.restarts` | counter | 1440 |
-| `skills.created` | counter | 1000 |
-| `skills.repaired` | counter | 10000 |
-| `skills.runs_failed` | counter | 100000 |
-| `skills.runs_ok` | counter | 100000 |
-| `snapshots.created` | counter | 1000 |
-| `snapshots.restore_cancelled` | counter | 1000 |
-| `snapshots.restored` | counter | 1000 |
-| `storage.critical_events` | counter | 1440 |
-| `uptime.longest_device_minutes` | gauge | 576000 |
+| Key | Kind | Bound per day | Rounded | What |
+| --- | --- | --- | --- | --- |
+| `agent.day` | flag | 1 | - | An agent finished an answer in a chat a person began |
+| `agent.tokens.anthropic` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.antigravity` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.claude` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.codex` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.compatible` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.copilot` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.gemini` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.openai` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `agent.tokens.other` | counter | 500000000 | up to 10000 | Tokens in and out through this agent or key, without those read from a cache |
+| `backups.away` | flag | 1 | - | A finished backup lies outside this server |
+| `backups.failed` | flag | 1 | - | A planned backup failed |
+| `backups.made` | flag | 1 | - | A backup was finished |
+| `backups.moved_in` | flag, once ever | 1 | - | This server began from a backup of another one |
+| `backups.moved_out` | flag | 1 | - | A file for another server was made |
+| `backups.restore_dropped` | flag | 1 | - | A restore that waited for the restart was cancelled |
+| `backups.restored` | counter | 4 | exact | A backup was put back and is in use |
+| `chats.started` | counter | 200 | up to 5 | Chats a person began |
+| `fail.agent.key-refused` | flag | 1 | - | Connecting a model failed for this reason |
+| `fail.agent.model-needed` | flag | 1 | - | Connecting a model failed for this reason |
+| `fail.agent.provider-busy` | flag | 1 | - | Connecting a model failed for this reason |
+| `fail.agent.provider-failed` | flag | 1 | - | Connecting a model failed for this reason |
+| `fail.phone.download` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.engine` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.exited` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.host` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.memory` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.refused` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.silent` | flag | 1 | - | A phone that should be on was down for this reason |
+| `fail.phone.space` | flag | 1 | - | A phone that should be on was down for this reason |
+| `inbox.app_notes` | flag | 1 | - | A notification of the phone reached the Inbox |
+| `inbox.replies` | flag | 1 | - | A notification was answered from the Inbox |
+| `look.changed` | flag | 1 | - | Another look was chosen |
+| `machines.count` | gauge | 16 | exact | Machines of this Popcan, the one with the panel among them |
+| `net.rules` | flag | 1 | - | Rules for the phone's internet were saved and at least one exists |
+| `panel.small` | flag | 1 | - | The panel was opened in a narrow window |
+| `panel.wide` | flag | 1 | - | The panel was opened in a wide window |
+| `phone.apps` | gauge | 500 | up to 5 | Apps on the phone without Android's own |
+| `phone.comebacks` | counter | 4 | exact | The phone was up again by itself after the machine restarted |
+| `phone.log_opened` | flag | 1 | - | The phone's log was opened |
+| `phone.ready_minutes` | counter | 1440 | down to 60 | Minutes the phone was up and answered |
+| `phone.rollbacks` | counter | 4 | exact | A new image failed and the old one came back |
+| `phone.takeovers` | flag | 1 | - | The owner took over a screen an agent or a skill held |
+| `phone.updates` | counter | 4 | exact | The phone runs on a new image |
+| `phone.watch_minutes` | counter | 1440 | up to 10 | Minutes somebody had the picture or sound open; two viewers count once |
+| `repairs.done` | counter | 100 | exact | Repairs of skills that ended |
+| `repairs.fixed` | counter | 100 | exact | Repairs after which the run passed |
+| `section.achievements` | flag | 1 | - | The owner opened this section |
+| `section.agentdata` | flag | 1 | - | The owner opened this section |
+| `section.apps` | flag | 1 | - | The owner opened this section |
+| `section.backups` | flag | 1 | - | The owner opened this section |
+| `section.browsersessions` | flag | 1 | - | The owner opened this section |
+| `section.calendar` | flag | 1 | - | The owner opened this section |
+| `section.calls` | flag | 1 | - | The owner opened this section |
+| `section.contacts` | flag | 1 | - | The owner opened this section |
+| `section.data` | flag | 1 | - | The owner opened this section |
+| `section.files` | flag | 1 | - | The owner opened this section |
+| `section.home` | flag | 1 | - | The owner opened this section |
+| `section.hosting` | flag | 1 | - | The owner opened this section |
+| `section.inbox` | flag | 1 | - | The owner opened this section |
+| `section.mail` | flag | 1 | - | The owner opened this section |
+| `section.network` | flag | 1 | - | The owner opened this section |
+| `section.news` | flag | 1 | - | The owner opened this section |
+| `section.pages` | flag | 1 | - | The owner opened this section |
+| `section.phone` | flag | 1 | - | The owner opened this section |
+| `section.settings` | flag | 1 | - | The owner opened this section |
+| `section.skills` | flag | 1 | - | The owner opened this section |
+| `section.support` | flag | 1 | - | The owner opened this section |
+| `section.tasks` | flag | 1 | - | The owner opened this section |
+| `section.usage` | flag | 1 | - | The owner opened this section |
+| `section.vault` | flag | 1 | - | The owner opened this section |
+| `section.wallet` | flag | 1 | - | The owner opened this section |
+| `server_apps.count` | gauge | 100 | exact | Server apps installed |
+| `setup.step.access` | flag, once ever | 1 | - | The owner answered this step for the first time |
+| `setup.step.agent` | flag, once ever | 1 | - | The owner answered this step for the first time |
+| `setup.step.allow` | flag, once ever | 1 | - | The owner answered this step for the first time |
+| `setup.step.backups` | flag, once ever | 1 | - | The owner answered this step for the first time |
+| `setup.step.power` | flag, once ever | 1 | - | The phone answered for the first time |
+| `setup.step.services` | flag, once ever | 1 | - | The owner answered this step for the first time |
+| `setup.step.stash` | flag, once ever | 1 | - | The owner answered this step for the first time |
+| `skills.count` | gauge | 500 | up to 5 | Skills without the examples Popcan brings |
+| `skills.runs` | counter | 10000 | exact | Runs of skills that ended well or failed |
+| `skills.runs_ok` | counter | 10000 | exact | Those of them that ended well |
+| `tasks.runs` | counter | 5000 | up to 10 | Tasks that started by themselves |
+| `used.calls` | flag | 1 | - | A call went through a connected number |
+| `used.mcp` | flag | 1 | - | A program outside Popcan used its tools |
+| `used.sms` | flag | 1 | - | An SMS went through a connected number |

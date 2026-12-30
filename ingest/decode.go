@@ -3,7 +3,7 @@ package ingest
 import (
 	"bytes"
 	"compress/gzip"
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"io"
 	"slices"
 	"strings"
@@ -43,50 +43,39 @@ func Decode(body []byte) (Batch, []string, error) {
 		return Batch{}, nil, ErrTooLarge
 	}
 	var b Batch
-	dec := json.NewDecoder(bytes.NewReader(body))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&b); err != nil {
+	if err := jsonv2.Unmarshal(body, &b, jsonv2.RejectUnknownMembers(true)); err != nil {
 		return Batch{}, nil, shape("json")
 	}
-	if _, err := dec.Token(); err != io.EOF {
-		return Batch{}, nil, shape("json")
-	}
-	dropped := dropUnknown(&b)
-	if err := b.Validate(); err != nil {
+	keys := newIndex()
+	dropped := dropUnknown(&b, keys)
+	if err := b.validate(keys); err != nil {
 		return Batch{}, nil, err
 	}
 	return b, dropped, nil
 }
 
-func dropUnknown(b *Batch) []string {
+func dropUnknown(b *Batch, keys index) []string {
 	var dropped []string
+	drop := func(values map[string]int64, known func(string) (Key, bool)) map[string]int64 {
+		for name := range values {
+			if _, ok := known(name); !ok {
+				dropped = append(dropped, name)
+				delete(values, name)
+			}
+		}
+		if len(values) == 0 {
+			return nil
+		}
+		return values
+	}
 	for i := range b.Days {
 		d := &b.Days[i]
-		for k := range d.Counters {
-			if !KnownCounter(k) {
-				dropped = append(dropped, k)
-				delete(d.Counters, k)
-			}
-		}
-		for k := range d.Gauges {
-			if !KnownGauge(k) {
-				dropped = append(dropped, k)
-				delete(d.Gauges, k)
-			}
-		}
-		if len(d.Counters) == 0 {
-			d.Counters = nil
-		}
-		if len(d.Gauges) == 0 {
-			d.Gauges = nil
-		}
+		d.Counters = drop(d.Counters, keys.counter)
+		d.Gauges = drop(d.Gauges, keys.gauge)
 	}
 	slices.Sort(dropped)
 	dropped = slices.Compact(dropped)
-	if len(dropped) > maxDropped {
-		dropped = dropped[:maxDropped]
-	}
-	return dropped
+	return dropped[:min(len(dropped), maxDropped)]
 }
 
 const maxDropped = 64

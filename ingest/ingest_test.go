@@ -24,60 +24,64 @@ import (
 
 var update = flag.Bool("update", false, "rewrite golden files")
 
-var v1Counters = []string{
-	"devices.created", "devices.deleted", "devices.online_minutes", "devices.wakeups",
-	"devices.image_updates", "devices.update_rollbacks", "devices.reconcile_recoveries", "devices.eco_minutes",
-	"apps.installed",
-	"screen.sessions", "screen.minutes", "screen.sessions_night",
-	"clipboard.syncs",
-	"clients.paired", "clients.pwa_installs",
-	"notifications.captured", "notifications.forwarded", "notifications.replied", "notifications.dismissed", "notifications.digests",
-	"mcp.calls", "mcp.agent_minutes", "mcp.actions", "mcp.takeovers",
-	"skills.created", "skills.runs_ok", "skills.runs_failed", "skills.repaired",
-	"snapshots.created", "snapshots.restored", "snapshots.restore_cancelled",
-	"backups.exported", "backups.imported",
-	"storage.critical_events",
-	"dev.webview_sessions", "dev.frida_runs", "dev.logcat_opens", "dev.crashes_viewed", "dev.traffic_rules", "dev.routes_simulated",
-	"panel.mascot_pokes", "panel.dark_theme",
-}
-
-var v2Counters = []string{
-	"screen.rotations", "input.scrolls", "input.taps", "input.keys", "screen.minutes_landscape",
-	"panel.sessions", "panel.minutes", "server.restarts",
-}
-
-var v2Gauges = []string{"devices.count", "devices.shade_only", "uptime.longest_device_minutes"}
-
 func TestRegistry(t *testing.T) {
 	keys := Keys()
 	if !slices.IsSortedFunc(keys, func(a, b Key) int { return strings.Compare(a.Name, b.Name) }) {
 		t.Fatal("registry is not sorted")
 	}
-	for i := 1; i < len(keys); i++ {
-		if keys[i].Name == keys[i-1].Name {
-			t.Fatalf("%s twice", keys[i].Name)
+	kinds := map[Kind]int{}
+	for i, k := range keys {
+		if i > 0 && k.Name == keys[i-1].Name {
+			t.Fatalf("%s twice", k.Name)
 		}
-	}
-	for _, k := range keys {
-		if k.Max <= 0 || (k.Kind != Counter && k.Kind != Gauge) || (k.PerDevice && k.Kind != Counter) {
+		if k.Max < 1 || k.Step < 1 || k.Max%k.Step != 0 || (k.Kind == Flag) != (k.Max == 1) || (k.Once && k.Kind != Flag) {
 			t.Fatalf("bad key %+v", k)
 		}
+		if KnownGauge(k.Name) != (k.Kind == Gauge) || KnownCounter(k.Name) == (k.Kind == Gauge) {
+			t.Fatalf("%s is known in the wrong map", k.Name)
+		}
+		if got, ok := Lookup(k.Name); !ok || got != k {
+			t.Fatalf("Lookup(%s) = %+v", k.Name, got)
+		}
+		kinds[k.Kind]++
 	}
-	for _, name := range append(slices.Clone(v1Counters), v2Counters...) {
-		if !KnownCounter(name) || KnownGauge(name) {
-			t.Errorf("%s is not a counter", name)
+	if want := map[Kind]int{Flag: 62, Counter: 21, Gauge: 4}; !maps.Equal(kinds, want) {
+		t.Fatalf("kinds = %v, want %v", kinds, want)
+	}
+	for _, r := range Relations() {
+		if !KnownCounter(r.Part) || !KnownCounter(r.Whole) {
+			t.Fatalf("relation %+v names an unknown counter", r)
 		}
 	}
-	for _, name := range v2Gauges {
-		if !KnownGauge(name) || KnownCounter(name) {
-			t.Errorf("%s is not a gauge", name)
+	for _, name := range []string{"", "section.", "section.root", "devices.count", "Agent.day", "fail.phone.unknown"} {
+		if KnownCounter(name) || KnownGauge(name) {
+			t.Errorf("%q is known", name)
 		}
 	}
-	if want := len(v1Counters) + len(v2Counters) + len(v2Gauges); len(keys) != want {
-		t.Fatalf("registry has %d keys, want %d", len(keys), want)
+}
+
+func TestKeysOfFamilies(t *testing.T) {
+	tests := []struct {
+		name string
+		of   func(string) (string, bool)
+		list []string
+	}{
+		{"section", KeySection, Sections()},
+		{"phone fault", KeyPhoneFault, PhoneFaults()},
+		{"agent fault", KeyAgentFault, AgentFaults()},
+		{"agent tokens", KeyAgentTokens, Agents()},
 	}
-	if _, ok := Lookup("uptime.longest_device_days"); ok {
-		t.Fatal("the day-granular v1 gauge is still registered")
+	for _, tt := range tests {
+		for _, v := range tt.list {
+			if key, ok := tt.of(v); !ok || !KnownCounter(key) {
+				t.Errorf("%s %s: %q, %v", tt.name, v, key, ok)
+			}
+		}
+		for _, v := range []string{"", "nope", "Home", "home/secret"} {
+			if key, ok := tt.of(v); ok || key != "" {
+				t.Errorf("%s %q gives %q", tt.name, v, key)
+			}
+		}
 	}
 }
 
@@ -93,40 +97,67 @@ func TestBoundsDocumented(t *testing.T) {
 	var documented []string
 	for line := range strings.SplitSeq(table, "\n") {
 		if strings.HasPrefix(line, "| `") {
-			documented = append(documented, line)
+			line = strings.TrimSuffix(line, " |")
+			documented = append(documented, line[:strings.LastIndex(line, " | ")])
 		}
 	}
 	var want []string
 	for _, k := range Keys() {
-		bound := strconv.FormatInt(k.Max, 10)
-		if k.PerDevice {
-			bound += " × devices.count"
+		kind := k.Kind.String()
+		if k.Once {
+			kind += ", once ever"
 		}
-		want = append(want, fmt.Sprintf("| `%s` | %s | %s |", k.Name, k.Kind, bound))
+		step := "exact"
+		if k.Kind == Flag {
+			step = "-"
+		}
+		if k.Step > 1 {
+			step = "up to " + strconv.FormatInt(k.Step, 10)
+			if k.Down {
+				step = "down to " + strconv.FormatInt(k.Step, 10)
+			}
+		}
+		want = append(want, fmt.Sprintf("| `%s` | %s | %d | %s", k.Name, kind, k.Max, step))
 	}
 	if !slices.Equal(documented, want) {
 		t.Fatalf("README.md key table differs from the registry; want:\n%s", strings.Join(want, "\n"))
 	}
 }
 
-func TestKeyLimit(t *testing.T) {
-	online, _ := Lookup(KeyOnlineMinutes)
-	screen, _ := Lookup(KeyScreenMinutes)
+func TestRound(t *testing.T) {
 	tests := []struct {
-		key     Key
-		devices int64
-		want    int64
+		key         string
+		total, want int64
 	}{
-		{online, 0, 1440},
-		{online, 3, 4320},
-		{online, 10000, 1440 * MaxDevices},
-		{online, -5, 1440},
-		{screen, 3, 1440 * 8},
+		{KeyPhoneReadyMinutes, 59, 0},
+		{KeyPhoneReadyMinutes, 60, 60},
+		{KeyPhoneReadyMinutes, 1439, 1380},
+		{KeyPhoneReadyMinutes, 1441, 1440},
+		{KeyPhoneWatchMinutes, 1, 10},
+		{KeyPhoneWatchMinutes, 1439, 1440},
+		{KeyPhoneApps, 0, 0},
+		{KeyPhoneApps, 31, 35},
+		{KeyChatsStarted, 201, 200},
+		{KeyAgentDay, 7, 1},
+		{KeySkillsRuns, 13, 13},
+		{KeyTasksRuns, -4, 0},
+		{KeyTasksRuns, 1 << 62, 5000},
+		{"agent.tokens.claude", 410_001, 420_000},
 	}
 	for _, tt := range tests {
-		if got := tt.key.Limit(tt.devices); got != tt.want {
-			t.Errorf("%s.Limit(%d) = %d, want %d", tt.key.Name, tt.devices, got, tt.want)
+		k, ok := Lookup(tt.key)
+		if !ok {
+			t.Fatalf("no key %s", tt.key)
 		}
+		if got := k.Round(tt.total); got != tt.want {
+			t.Errorf("%s: Round(%d) = %d, want %d", tt.key, tt.total, got, tt.want)
+		}
+	}
+	if (Key{}).Round(5) != 0 {
+		t.Error("the zero key rounds to something")
+	}
+	if RoundTokens(1) != TokensStep || RoundTokens(0) != 0 || RoundTokens(MaxTokens+1) != MaxTokens {
+		t.Error("RoundTokens")
 	}
 }
 
@@ -134,16 +165,21 @@ func sample() Batch {
 	return Batch{
 		V:        Version,
 		Instance: "in_5kq2w8c9x3m1t7ba",
-		Seq:      412,
-		Server:   Server{Version: "0.7.0", Bundle: 18, Channel: "stable"},
+		Seq:      41,
+		Server:   Server{Version: "0.7.0", Arch: ArchAMD64, Kind: MachineUnknown, Apps: []string{"immich", Other}},
 		Days: []Day{
 			{
-				Date:     "2026-12-04",
-				Online:   true,
-				Counters: map[string]int64{"screen.rotations": 14, "input.scrolls": 830, "devices.online_minutes": 4320},
-				Gauges:   map[string]int64{"uptime.longest_device_minutes": 59040, "devices.count": 3},
+				Date: "2026-12-04",
+				Counters: map[string]int64{
+					"agent.day": 1, "agent.tokens.claude": 420000, "backups.away": 1, "backups.made": 1, "chats.started": 5,
+					"inbox.app_notes": 1, "panel.wide": 1, "phone.ready_minutes": 1380, "phone.updates": 1,
+					"phone.watch_minutes": 40, "section.home": 1, "section.phone": 1, "section.tasks": 1, "section.usage": 1,
+					"skills.runs": 14, "skills.runs_ok": 13, "tasks.runs": 10,
+				},
+				Models: map[string]int64{"claude-opus-5-6": 400000, Other: 20000},
+				Gauges: map[string]int64{"machines.count": 1, "phone.apps": 35, "server_apps.count": 3, "skills.count": 5},
 			},
-			{Date: "2026-12-03", Online: false},
+			{Date: "2026-12-03"},
 		},
 	}
 }
@@ -177,7 +213,7 @@ func TestGolden(t *testing.T) {
 		t.Fatalf("batch encoding changed; run go test ./ingest -update if intended:\n%s", raw)
 	}
 	got, dropped, err := Decode(want)
-	if err != nil || len(dropped) != 0 || !reflect.DeepEqual(got, sample()) {
+	if err != nil || dropped != nil || !reflect.DeepEqual(got, sample()) {
 		t.Fatalf("golden does not decode back: %+v %v %v", got, dropped, err)
 	}
 }
@@ -199,17 +235,23 @@ func TestDecode(t *testing.T) {
 		dropped []string
 	}{
 		{"valid", encode(t, sample()), nil, "", nil},
-		{"unknown counter dropped", replace(`"input.scrolls"`, `"input.swipes"`), nil, "", []string{"input.swipes"}},
-		{"unknown gauge dropped", replace(`"devices.count"`, `"devices.hats"`), nil, "", []string{"devices.hats"}},
-		{"counter in gauges dropped", replace(`"devices.count"`, `"devices.online_minutes"`), nil, "", []string{"devices.online_minutes"}},
+		{"unknown counter dropped", replace(`"chats.started"`, `"chats.secret"`), nil, "", []string{"chats.secret"}},
+		{"unknown gauge dropped", replace(`"phone.apps"`, `"phone.hats"`), nil, "", []string{"phone.hats"}},
+		{"counter in gauges dropped", replace(`"machines.count"`, `"agent.day"`), nil, "", []string{"agent.day"}},
+		{"gauge in counters dropped", replace(`"tasks.runs"`, `"skills.count"`), nil, "", []string{"skills.count"}},
 		{"unknown top-level field", replace(`"seq"`, `"extra":1,"seq"`), ErrShape, "json", nil},
-		{"unknown server field", replace(`"channel"`, `"os":"x","channel"`), ErrShape, "json", nil},
-		{"unknown day field", replace(`"online"`, `"mood":"x","online"`), ErrShape, "json", nil},
+		{"unknown server field", replace(`"arch"`, `"os":"x","arch"`), ErrShape, "json", nil},
+		{"unknown day field", replace(`"date"`, `"mood":"x","date"`), ErrShape, "json", nil},
+		{"field in another case", replace(`"seq"`, `"Seq"`), ErrShape, "json", nil},
+		{"field twice", replace(`"seq"`, `"seq":1,"seq"`), ErrShape, "json", nil},
+		{"counter twice", replace(`"agent.day"`, `"agent.day":1,"agent.day"`), ErrShape, "json", nil},
+		{"model twice", replace(`"other":20000`, `"other":20000,"other":10000`), ErrShape, "json", nil},
+		{"invalid UTF-8", replace(`"chats.started"`, "\"chats.\xff\""), ErrShape, "json", nil},
 		{"trailing data", append(encode(t, sample()), []byte(` {}`)...), ErrShape, "json", nil},
 		{"not json", []byte("v=2"), ErrShape, "json", nil},
 		{"empty", nil, ErrShape, "json", nil},
-		{"float counter", replace(`830`, `830.5`), ErrShape, "json", nil},
-		{"overflowing counter", replace(`830`, `99999999999999999999`), ErrShape, "json", nil},
+		{"float counter", replace(`1380`, `1380.5`), ErrShape, "json", nil},
+		{"overflowing counter", replace(`1380`, `99999999999999999999`), ErrShape, "json", nil},
 		{"too large", bytes.Repeat([]byte(" "), MaxBody+1), ErrTooLarge, "", nil},
 		{"v1", mutate(func(b *Batch) { b.V = 1 }), ErrShape, "v", nil},
 		{"no instance", mutate(func(b *Batch) { b.Instance = "" }), ErrShape, "instance", nil},
@@ -219,8 +261,20 @@ func TestDecode(t *testing.T) {
 		{"seq zero", mutate(func(b *Batch) { b.Seq = 0 }), ErrShape, "seq", nil},
 		{"no version", mutate(func(b *Batch) { b.Server.Version = "" }), ErrShape, "server.version", nil},
 		{"version with control", mutate(func(b *Batch) { b.Server.Version = "0.7\x00" }), ErrShape, "server.version", nil},
-		{"negative bundle", mutate(func(b *Batch) { b.Server.Bundle = -1 }), ErrShape, "server.bundle", nil},
-		{"bad channel", mutate(func(b *Batch) { b.Server.Channel = "Stable!" }), ErrShape, "server.channel", nil},
+		{"no arch", mutate(func(b *Batch) { b.Server.Arch = "" }), ErrShape, "server.arch", nil},
+		{"unknown arch", mutate(func(b *Batch) { b.Server.Arch = "riscv64" }), ErrShape, "server.arch", nil},
+		{"unknown machine", mutate(func(b *Batch) { b.Server.Kind = "Ann's MacBook" }), ErrShape, "server.kind", nil},
+		{"no machine", mutate(func(b *Batch) { b.Server.Kind = "" }), ErrShape, "server.kind", nil},
+		{"app with a path", mutate(func(b *Batch) { b.Server.Apps = []string{"../immich"} }), ErrShape, "server.apps", nil},
+		{"app twice", mutate(func(b *Batch) { b.Server.Apps = []string{"immich", "immich"} }), ErrShape, "server.apps", nil},
+		{"apps not sorted", mutate(func(b *Batch) { b.Server.Apps = []string{"memos", "immich"} }), ErrShape, "server.apps", nil},
+		{"too many apps", mutate(func(b *Batch) {
+			b.Server.Apps = nil
+			for i := range MaxApps + 1 {
+				b.Server.Apps = append(b.Server.Apps, fmt.Sprintf("app-%02d", i))
+			}
+		}), ErrShape, "server.apps", nil},
+		{"no apps", mutate(func(b *Batch) { b.Server.Apps = nil }), nil, "", nil},
 		{"no days", mutate(func(b *Batch) { b.Days = nil }), ErrShape, "days", nil},
 		{"too many days", mutate(func(b *Batch) {
 			b.Days = nil
@@ -230,9 +284,20 @@ func TestDecode(t *testing.T) {
 		}), ErrShape, "days", nil},
 		{"bad date", mutate(func(b *Batch) { b.Days[0].Date = "2026-12-4" }), ErrShape, "days.date", nil},
 		{"duplicate date", mutate(func(b *Batch) { b.Days[1].Date = b.Days[0].Date }), ErrShape, "days.date", nil},
-		{"zero counter", mutate(func(b *Batch) { b.Days[0].Counters["input.taps"] = 0 }), ErrShape, "days.counters", nil},
-		{"negative counter", mutate(func(b *Batch) { b.Days[0].Counters["input.taps"] = -4 }), ErrShape, "days.counters", nil},
-		{"negative gauge", mutate(func(b *Batch) { b.Days[0].Gauges["devices.count"] = -1 }), ErrShape, "days.gauges", nil},
+		{"zero counter", mutate(func(b *Batch) { b.Days[0].Counters["agent.day"] = 0 }), ErrShape, "days.counters", nil},
+		{"negative counter", mutate(func(b *Batch) { b.Days[0].Counters["agent.day"] = -4 }), ErrShape, "days.counters", nil},
+		{"counter finer than its step", mutate(func(b *Batch) { b.Days[0].Counters["phone.watch_minutes"] = 37 }), ErrShape, "days.counters", nil},
+		{"exact tokens", mutate(func(b *Batch) { b.Days[0].Counters["agent.tokens.claude"] = 412_345 }), ErrShape, "days.counters", nil},
+		{"negative gauge", mutate(func(b *Batch) { b.Days[0].Gauges["phone.apps"] = -5 }), ErrShape, "days.gauges", nil},
+		{"gauge finer than its step", mutate(func(b *Batch) { b.Days[0].Gauges["phone.apps"] = 33 }), ErrShape, "days.gauges", nil},
+		{"zero gauge", mutate(func(b *Batch) { b.Days[0].Gauges["phone.apps"] = 0 }), nil, "", nil},
+		{"model with a path", mutate(func(b *Batch) { b.Days[0].Models["http://10.0.0.5/v1"] = TokensStep }), ErrShape, "days.models", nil},
+		{"model with a space", mutate(func(b *Batch) { b.Days[0].Models["my model"] = TokensStep }), ErrShape, "days.models", nil},
+		{"model name too long", mutate(func(b *Batch) { b.Days[0].Models[strings.Repeat("m", maxModel+1)] = TokensStep }), ErrShape, "days.models", nil},
+		{"model with exact tokens", mutate(func(b *Batch) { b.Days[0].Models[Other] = 1 }), ErrShape, "days.models", nil},
+		{"model without tokens", mutate(func(b *Batch) { b.Days[0].Models[Other] = 0 }), ErrShape, "days.models", nil},
+		{"most models", mutate(func(b *Batch) { b.Days[0].Models = models(MaxModels) }), nil, "", nil},
+		{"too many models", mutate(func(b *Batch) { b.Days[0].Models = models(MaxModels + 1) }), ErrShape, "days.models", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -262,6 +327,48 @@ func TestDecode(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func models(n int) map[string]int64 {
+	m := map[string]int64{}
+	for i := range n {
+		m[fmt.Sprintf("model-%02d", i)] = TokensStep
+	}
+	return m
+}
+
+func TestFullBatchFits(t *testing.T) {
+	b := sample()
+	b.Server.Apps = nil
+	for i := range MaxApps {
+		b.Server.Apps = append(b.Server.Apps, fmt.Sprintf("%0*d", maxApp, i))
+	}
+	b.Days = nil
+	for i := range MaxDays {
+		d := Day{
+			Date:     time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, i).Format(time.DateOnly),
+			Counters: map[string]int64{}, Models: map[string]int64{}, Gauges: map[string]int64{},
+		}
+		for _, k := range Keys() {
+			if k.Kind == Gauge {
+				d.Gauges[k.Name] = k.Max
+			} else {
+				d.Counters[k.Name] = k.Max
+			}
+		}
+		for m := range MaxModels {
+			d.Models[fmt.Sprintf("%0*d", maxModel, i*MaxModels+m)] = MaxTokens
+		}
+		b.Days = append(b.Days, d)
+	}
+	raw := encode(t, b)
+	packed := gzipped(t, raw)
+	if len(raw) > MaxBody || len(packed) > MaxCompressed {
+		t.Fatalf("a full batch takes %d bytes, %d compressed", len(raw), len(packed))
+	}
+	if _, dropped, err := Decode(raw); err != nil || dropped != nil {
+		t.Fatalf("dropped %v, err %v", dropped, err)
 	}
 }
 
@@ -298,73 +405,60 @@ func TestValidateDates(t *testing.T) {
 }
 
 func TestClip(t *testing.T) {
+	type values = map[string]int64
 	tests := []struct {
-		name     string
-		day      Day
-		want     Day
-		clipped  []string
-		describe string
+		name      string
+		day, want Day
+		clipped   []string
 	}{
+		{"within bounds", sample().Days[0], sample().Days[0], nil},
 		{
-			name: "within bounds",
-			day:  Day{Counters: map[string]int64{"devices.online_minutes": 4320}, Gauges: map[string]int64{"devices.count": 3}},
-			want: Day{Counters: map[string]int64{"devices.online_minutes": 4320}, Gauges: map[string]int64{"devices.count": 3}},
-		},
-		{
-			name:    "online minutes per device",
-			day:     Day{Counters: map[string]int64{"devices.online_minutes": 5000}, Gauges: map[string]int64{"devices.count": 3}},
-			want:    Day{Counters: map[string]int64{"devices.online_minutes": 4320}, Gauges: map[string]int64{"devices.count": 3}},
-			clipped: []string{"devices.online_minutes"},
-		},
-		{
-			name:    "online minutes without a device count",
-			day:     Day{Counters: map[string]int64{"devices.online_minutes": 5000}},
-			want:    Day{Counters: map[string]int64{"devices.online_minutes": 1440}},
-			clipped: []string{"devices.online_minutes"},
-		},
-		{
-			name: "every limit at once",
-			day: Day{
-				Counters: map[string]int64{"devices.online_minutes": 1 << 40, "screen.minutes": 99999, "screen.minutes_landscape": 99999, "input.taps": 1 << 50},
-				Gauges:   map[string]int64{"devices.count": 100000, "devices.shade_only": 100000, "uptime.longest_device_minutes": 1 << 60},
+			"every limit at once",
+			Day{
+				Counters: values{"agent.day": 9, "phone.ready_minutes": 1 << 50, "agent.tokens.other": 1 << 60},
+				Models:   values{"m": 1 << 60, Other: TokensStep},
+				Gauges:   values{"machines.count": 1 << 40, "phone.apps": 505},
 			},
-			want: Day{
-				Counters: map[string]int64{"devices.online_minutes": 1440 * 256, "screen.minutes": 11520, "screen.minutes_landscape": 11520, "input.taps": 1000000},
-				Gauges:   map[string]int64{"devices.count": 256, "devices.shade_only": 256, "uptime.longest_device_minutes": 576000},
+			Day{
+				Counters: values{"agent.day": 1, "phone.ready_minutes": 1440, "agent.tokens.other": MaxTokens},
+				Models:   values{"m": MaxTokens, Other: TokensStep},
+				Gauges:   values{"machines.count": 16, "phone.apps": 500},
 			},
-			clipped: []string{"devices.count", "devices.online_minutes", "devices.shade_only", "input.taps", "screen.minutes", "screen.minutes_landscape", "uptime.longest_device_minutes"},
+			[]string{"agent.day", "agent.tokens.other", "m", "machines.count", "phone.apps", "phone.ready_minutes"},
 		},
 		{
-			name:    "landscape never exceeds screen minutes",
-			day:     Day{Counters: map[string]int64{"screen.minutes": 30, "screen.minutes_landscape": 40}},
-			want:    Day{Counters: map[string]int64{"screen.minutes": 30, "screen.minutes_landscape": 30}},
-			clipped: []string{"screen.minutes_landscape"},
+			"no more good runs than runs",
+			Day{Counters: values{"skills.runs": 3, "skills.runs_ok": 4, "repairs.done": 2, "repairs.fixed": 2}},
+			Day{Counters: values{"skills.runs": 3, "skills.runs_ok": 3, "repairs.done": 2, "repairs.fixed": 2}},
+			[]string{"skills.runs_ok"},
 		},
 		{
-			name:    "shade-only devices never exceed devices",
-			day:     Day{Gauges: map[string]int64{"devices.count": 2, "devices.shade_only": 5}},
-			want:    Day{Gauges: map[string]int64{"devices.count": 2, "devices.shade_only": 2}},
-			clipped: []string{"devices.shade_only"},
+			"the whole is clipped first",
+			Day{Counters: values{"repairs.done": 1000, "repairs.fixed": 1000}},
+			Day{Counters: values{"repairs.done": 100, "repairs.fixed": 100}},
+			[]string{"repairs.done", "repairs.fixed"},
 		},
 		{
-			name:    "negative values",
-			day:     Day{Counters: map[string]int64{"input.taps": -1}, Gauges: map[string]int64{"devices.count": -3}},
-			want:    Day{Counters: map[string]int64{"input.taps": 0}, Gauges: map[string]int64{"devices.count": 0}},
-			clipped: []string{"devices.count", "input.taps"},
+			"a part without its whole goes",
+			Day{Counters: values{"skills.runs_ok": 4, "repairs.fixed": 1}},
+			Day{Counters: values{}},
+			[]string{"repairs.fixed", "skills.runs_ok"},
 		},
 		{
-			name: "unknown keys untouched",
-			day:  Day{Counters: map[string]int64{"x.y": 1 << 60}},
-			want: Day{Counters: map[string]int64{"x.y": 1 << 60}},
+			"negative values",
+			Day{Counters: values{"tasks.runs": -1}, Models: values{"m": -1}, Gauges: values{"phone.apps": -3}},
+			Day{Counters: values{}, Models: values{}, Gauges: values{"phone.apps": 0}},
+			[]string{"m", "phone.apps", "tasks.runs"},
 		},
+		{"unknown keys untouched", Day{Counters: values{"x.y": 1 << 60}}, Day{Counters: values{"x.y": 1 << 60}}, nil},
+		{"empty day", Day{}, Day{}, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := Clip(&tt.day)
-			if !slices.Equal(got, tt.clipped) {
+			if got := Clip(&tt.day); !slices.Equal(got, tt.clipped) {
 				t.Fatalf("clipped = %v, want %v", got, tt.clipped)
 			}
-			if !maps.Equal(tt.day.Counters, tt.want.Counters) || !maps.Equal(tt.day.Gauges, tt.want.Gauges) {
+			if !reflect.DeepEqual(tt.day, tt.want) {
 				t.Fatalf("day = %+v, want %+v", tt.day, tt.want)
 			}
 		})
@@ -515,7 +609,8 @@ func FuzzDecode(f *testing.F) {
 	}
 	f.Add(golden)
 	f.Add([]byte(`{"v":2}`))
-	f.Add([]byte(`{"v":2,"instance":"in_aaaaaaaa","seq":1,"server":{"version":"1","bundle":0,"channel":"dev"},"days":[{"date":"2026-01-01","online":true,"counters":{"x":1}}]}`))
+	f.Add([]byte(`{"v":2,"instance":"in_aaaaaaaa","seq":1,"server":{"version":"1","arch":"arm64","kind":"mac"},"days":[{"date":"2026-01-01","counters":{"x":1,"skills.runs_ok":2},"models":{"m":10000}}]}`))
+	f.Add([]byte(`{"v":2,"seq":1,"seq":2}`))
 	f.Add([]byte(`[]`))
 	f.Fuzz(func(t *testing.T, body []byte) {
 		b, dropped, err := Decode(body)
@@ -532,7 +627,16 @@ func FuzzDecode(f *testing.F) {
 			t.Fatalf("dropped = %v", dropped)
 		}
 		for i := range b.Days {
-			Clip(&b.Days[i])
+			d := &b.Days[i]
+			Clip(d)
+			if d.validate(newIndex()) != nil || Clip(d) != nil {
+				t.Fatalf("clipped day = %+v", d)
+			}
+			for _, r := range Relations() {
+				if d.Counters[r.Part] > d.Counters[r.Whole] {
+					t.Fatalf("%s above %s", r.Part, r.Whole)
+				}
+			}
 		}
 	})
 }
