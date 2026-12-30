@@ -71,6 +71,12 @@
         "short"
       ]
     },
+    "captions": {
+      "type": "string",
+      "enum": [
+        "device"
+      ]
+    },
     "hello": {
       "type": "object",
       "required": [
@@ -123,6 +129,9 @@
         },
         "confirmed": {
           "$ref": "#/$defs/confirm"
+        },
+        "captions": {
+          "$ref": "#/$defs/captions"
         }
       }
     },
@@ -149,6 +158,9 @@
         },
         "end": {
           "$ref": "#/$defs/id"
+        },
+        "captions": {
+          "$ref": "#/$defs/captions"
         }
       }
     },
@@ -233,6 +245,9 @@
         },
         "sdp": {
           "$ref": "#/$defs/sdp"
+        },
+        "captions": {
+          "$ref": "#/$defs/captions"
         }
       }
     },
@@ -256,6 +271,9 @@
         },
         "sdp": {
           "$ref": "#/$defs/sdp"
+        },
+        "captions": {
+          "$ref": "#/$defs/captions"
         }
       }
     },

@@ -43,13 +43,13 @@ After any other code a device connects again by itself (`Returns`).
 | Type | Fields | Does |
 | --- | --- | --- |
 | `hello` | `v`, `id` | Opens the conversation |
-| `dial` | `key`, `line`, `to`, `sdp`, `confirmed`? | Calls a number |
-| `answer` | `call`, `sdp`, `end`? | Takes a ringing call; `end` names the own call that ends for it |
+| `dial` | `key`, `line`, `to`, `sdp`, `confirmed`?, `captions`? | Calls a number |
+| `answer` | `call`, `sdp`, `end`?, `captions`? | Takes a ringing call; `end` names the own call that ends for it |
 | `decline` | `call` | Refuses a ringing call for all devices: voicemail if it is on, otherwise busy |
 | `hangup` | `call` | Ends a call |
 | `listen` | `call`, `sdp` | Hears a call an agent or a wait has, without a voice in it |
-| `take` | `call`, `sdp` | Takes a call from an agent, a wait or another device |
-| `media` | `call`, `sdp` | Connects new sound to a call this device has |
+| `take` | `call`, `sdp`, `captions`? | Takes a call from an agent, a wait or another device |
+| `media` | `call`, `sdp`, `captions`? | Connects new sound to a call this device has |
 | `hold`, `mute`, `record` | `call`, `on` | Turns it on or off |
 | `keys` | `call`, `keys` | Up to 32 of `0-9*#A-D` |
 | `say` | `call`, `text` | Speaks typed text, at most 1000 characters |
@@ -88,6 +88,18 @@ would leave the server and the owner did not allow that), `failed` (anything els
   device is connected; the other side stays on the line all the time.
 - A device stops listening by closing its sound. What a listening device sends is thrown away.
 - `mute` counts on the server, so it holds over new sound. A device also stops sending.
+
+## Captions
+
+The server writes down the other side for a device that has the call. `captions` with the only word `device` says that this
+device does it itself: the server does not listen for it and sends it no `caption`.
+
+- It counts for the sound of this message. New sound without it puts the server back to work.
+- A device asks for it only when the server allows it for calls (package `speech`). Whether a call may be written down does
+  not depend on who writes, so the server decides that and plays its notice in both cases.
+- A device that writes the captions itself ignores a `caption` that comes all the same.
+- When the device can no longer do it, it sends the phrases to the server until the call ends (package `speech`). It does not
+  change the call for that, or words would come twice or be lost.
 
 ## A call
 

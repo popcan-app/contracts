@@ -139,6 +139,10 @@ func deviceRefusals() []refusal {
 		{"a dial to nothing", "dial", set("to", "+ -"), ErrMalformed, false},
 		{"a dial to another line of text", "dial", set("to", "123\n456"), ErrMalformed, false},
 		{"an unknown confirmation", "dial", set("confirmed", "yes"), ErrMalformed, false},
+		{"captions written by nobody known", "dial", set("captions", "server"), ErrMalformed, false},
+		{"captions that are no word", "answer", set("captions", true), ErrMalformed, false},
+		{"captions elsewhere with a take", "take", set("captions", "agent"), ErrMalformed, false},
+		{"captions elsewhere with new sound", "new sound", set("captions", "agent"), ErrMalformed, false},
 		{"hold without on", "hold", unset("on"), ErrMalformed, false},
 		{"a key that is none", "keys", set("keys", "12x"), ErrMalformed, false},
 		{"too many keys", "keys", set("keys", strings.Repeat("1", MaxKeys+1)), ErrMalformed, false},
@@ -391,7 +395,7 @@ func TestTheDocumentNamesEverything(t *testing.T) {
 	}
 	for _, l := range []any{
 		CallStates(), Actions(), SourceKinds(), Directions(), HolderKinds(), Recordings(), Notices(), EndReasons(),
-		WaitModes(), WaitOwners(), Rights(), ErrorCodes(), CaptionCodes(), ConfirmReasons(),
+		WaitModes(), WaitOwners(), Rights(), ErrorCodes(), CaptionCodes(), CaptionPlaces(), ConfirmReasons(),
 	} {
 		add(l)
 	}

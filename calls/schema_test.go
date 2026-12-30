@@ -95,6 +95,7 @@ func TestTheSchemasListTheSameWords(t *testing.T) {
 	same("caption codes", words(at(server, "caption", "properties", "code"), "examples"), CaptionCodes())
 	same("confirm", words(at(server, "confirm"), "enum"), ConfirmReasons())
 	same("confirm", words(at(device, "confirm"), "enum"), ConfirmReasons())
+	same("caption places", words(at(device, "captions"), "enum"), CaptionPlaces())
 	for _, side := range []struct {
 		root  obj
 		types []string

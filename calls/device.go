@@ -15,6 +15,7 @@ type Dial struct {
 	SDP  string `json:"sdp"`
 	// Confirmed is the reason of the "confirm" error the owner said yes to.
 	Confirmed ConfirmReason `json:"confirmed,omitempty"`
+	Captions  CaptionPlace  `json:"captions,omitempty"`
 }
 
 // Answer takes a ringing call. End names the call of this device that ends once the new one has sound.
@@ -23,6 +24,8 @@ type Answer struct {
 	Call string `json:"call"`
 	SDP  string `json:"sdp"`
 	End  string `json:"end,omitempty"`
+
+	Captions CaptionPlace `json:"captions,omitempty"`
 }
 
 // OnCall is a message that names a call and nothing else.
@@ -49,12 +52,28 @@ type (
 	Decline struct{ OnCall }
 	Hangup  struct{ OnCall }
 	Listen  struct{ WithSound }
-	Take    struct{ WithSound }
-	Media   struct{ WithSound }
 	Hold    struct{ Switch }
 	Mute    struct{ Switch }
 	Record  struct{ Switch }
+
+	Take struct {
+		WithSound
+		Captions CaptionPlace `json:"captions,omitempty"`
+	}
+	Media struct {
+		WithSound
+		Captions CaptionPlace `json:"captions,omitempty"`
+	}
 )
+
+// CaptionPlace is who writes the captions of a call while the sound of this message lasts. Left out it is the server.
+type CaptionPlace string
+
+const CaptionsDevice CaptionPlace = "device"
+
+func CaptionPlaces() []CaptionPlace { return []CaptionPlace{CaptionsDevice} }
+
+func (p CaptionPlace) valid() bool { return p == "" || known(CaptionPlaces(), p) }
 
 type Keys struct {
 	Req  int64  `json:"req"`
@@ -120,6 +139,8 @@ func (m Dial) Validate() error {
 		return malformed("sdp")
 	case m.Confirmed != "" && !known(ConfirmReasons(), m.Confirmed):
 		return malformed("confirmed")
+	case !m.Captions.valid():
+		return malformed("captions")
 	}
 	return nil
 }
@@ -128,7 +149,24 @@ func (m Answer) Validate() error {
 	if m.End != "" && (!idRe.MatchString(m.End) || m.End == m.Call) {
 		return malformed("end")
 	}
+	if !m.Captions.valid() {
+		return malformed("captions")
+	}
 	return WithSound{m.Req, m.Call, m.SDP}.Validate()
+}
+
+func (m Take) Validate() error {
+	if !m.Captions.valid() {
+		return malformed("captions")
+	}
+	return m.WithSound.Validate()
+}
+
+func (m Media) Validate() error {
+	if !m.Captions.valid() {
+		return malformed("captions")
+	}
+	return m.WithSound.Validate()
 }
 
 func (m OnCall) Validate() error {
