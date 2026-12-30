@@ -123,44 +123,9 @@
     }
   ],
   "channel": "stable",
-  "edges": [
-    {
-      "region": "eu",
-      "url": "https://edge-1.example.test",
-      "weight": 10
-    },
-    {
-      "url": "https://edge-2.example.test",
-      "weight": 5
-    }
-  ],
-  "flags": [
-    {
-      "key": "news-page",
-      "rollout": 100
-    },
-    {
-      "cohorts": [
-        {
-          "from": 9000,
-          "to": 9099
-        }
-      ],
-      "key": "support-card-b",
-      "rollout": 10
-    }
-  ],
   "issuedAt": "2026-12-05T10:00:00Z",
-  "minVersion": "0.7.0",
   "news": [
     {
-      "audience": {
-        "channels": [
-          "stable",
-          "beta"
-        ],
-        "minVersion": "0.6.0"
-      },
       "expiresAt": "2027-01-05T10:00:00Z",
       "id": "release-0-8",
       "image": {

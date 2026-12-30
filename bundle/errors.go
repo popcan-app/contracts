@@ -6,6 +6,7 @@ var (
 	ErrTooLarge  = errors.New("bundle: document too large")
 	ErrEnvelope  = errors.New("bundle: malformed envelope")
 	ErrCanonical = errors.New("bundle: payload is not canonical JSON")
+	ErrPayload   = errors.New("bundle: payload is not JSON with unique keys")
 	ErrCert      = errors.New("bundle: certificate not signed by the root key")
 	ErrPurpose   = errors.New("bundle: certificate has another purpose")
 	ErrExpired   = errors.New("bundle: certificate is not valid at this time")

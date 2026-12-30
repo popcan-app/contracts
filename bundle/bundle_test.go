@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"flag"
 	"os"
@@ -71,7 +72,7 @@ func sampleBundle() Bundle {
 	preview := asset(hashA + "-preview.webp")
 	nightPreview := asset(hashA + "-night-preview.webp")
 	return Bundle{
-		V: FormatVersion, Version: 18, Channel: "stable", IssuedAt: now, MinVersion: "0.7.0",
+		V: FormatVersion, Version: 18, Channel: "stable", IssuedAt: now,
 		Catalog: []Achievement{{
 			Slug: "screen.rotations.1k", Version: 3, Category: "screen", Series: "rotations", Tier: 2,
 			Texts: map[string]Text{
@@ -98,9 +99,8 @@ func sampleBundle() Bundle {
 		}},
 		News: []News{{
 			ID: "release-0-8", Severity: SeverityInfo, PublishAt: now.Add(-time.Hour), ExpiresAt: now.AddDate(0, 1, 0), Pinned: true, Tag: TagRelease,
-			Audience: Audience{Channels: []string{"stable", "beta"}, MinVersion: "0.6.0"},
-			Texts:    map[string]NewsText{"en": {Title: "Popcan 0.8", Body: "Faster screens.\nNew cans."}},
-			Image:    &logo,
+			Texts: map[string]NewsText{"en": {Title: "Popcan 0.8", Body: "Faster screens.\nNew cans."}},
+			Image: &logo,
 		}},
 		Providers: []Provider{{
 			Slug: "example-cloud", Region: "eu", Sort: 10, Logo: &logo, Badges: []string{"arm64"},
@@ -119,15 +119,7 @@ func sampleBundle() Bundle {
 			{Region: AnyRegion, Currency: "USD", OneTime: []int64{300, 500, 1000}, Monthly: []int64{300, 500}},
 			{Region: "eu", Currency: "EUR", OneTime: []int64{300, 500, 1000}, Monthly: []int64{300}},
 		}},
-		Flags: []Flag{
-			{Key: "news-page", Rollout: 100},
-			{Key: "support-card-b", Rollout: 10, Cohorts: []CohortRange{{From: 9000, To: 9099}}},
-		},
 		Banner: &Banner{Severity: SeverityWarning, Texts: map[string]BannerText{"en": {Text: "Edges are catching up."}}, URL: "https://status.example.test", Until: now.Add(6 * time.Hour)},
-		Edges: []Edge{
-			{URL: "https://edge-1.example.test", Region: "eu", Weight: 10},
-			{URL: "https://edge-2.example.test", Weight: 5},
-		},
 	}
 }
 
@@ -174,7 +166,7 @@ func golden(t *testing.T, name string, got []byte) {
 	}
 }
 
-func indent(t *testing.T, raw []byte) []byte {
+func indent(t testing.TB, raw []byte) []byte {
 	t.Helper()
 	var buf bytes.Buffer
 	if err := json.Indent(&buf, raw, "", "  "); err != nil {
@@ -241,106 +233,7 @@ func TestOpenGolden(t *testing.T) {
 	}
 }
 
-func TestOpenEarlierBundle(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("testdata", "bundle-earlier.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	e, err := DecodeEnvelope(bytes.TrimSpace(raw))
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := OpenBundle(pub(rootKey), e, now)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := sampleBundle()
-	want.Catalog[0].Preview, want.Catalog[0].Variants[1].Preview = nil, nil
-	want.News[0].Tag = ""
-	want.Providers[0].Texts = map[string]ProviderText{"en": {Description: "ARM servers in Europe."}}
-	want.Providers[0].Plans[0].Texts = nil
-	if !reflect.DeepEqual(b, want) {
-		t.Fatalf("earlier bundle decodes to %+v", b)
-	}
-	payload, err := Marshal(want)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(payload, e.Payload) {
-		t.Fatal("an unset optional field changes the canonical payload")
-	}
-}
-
-func TestOpenBundleRefusesRelays(t *testing.T) {
-	b := sampleBundle()
-	payload, err := Marshal(b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := cert(t, rootKey, bundleKey, PurposeBundle)
-	if _, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, payload), now); err != nil {
-		t.Fatal(err)
-	}
-	for _, v := range []string{`[]`, `null`, `[{"qadPort":7842,"region":"eu","url":"https://eu-1.example.test"}]`} {
-		bad := bytes.Replace(payload, []byte(`"support":`), []byte(`"relays":`+v+`,"support":`), 1)
-		if bytes.Equal(bad, payload) {
-			t.Fatal("payload has no support field to insert before")
-		}
-		if _, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, bad), now); !errors.Is(err, ErrInvalid) {
-			t.Fatalf("relays %s: %v", v, err)
-		}
-	}
-}
-
-func TestOpenBundleRefusesSpelledOutEmptyFields(t *testing.T) {
-	b := sampleBundle()
-	b.News[0].Tag = ""
-	b.Providers[0].Texts = map[string]ProviderText{"en": {Description: "ARM servers in Europe."}}
-	b.Providers[0].Plans[0].Texts = nil
-	payload, err := Marshal(b)
-	if err != nil {
-		t.Fatal(err)
-	}
-	c := cert(t, rootKey, bundleKey, PurposeBundle)
-	if _, err := OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, payload), now); err != nil {
-		t.Fatal(err)
-	}
-	for name, edit := range map[string]func(m map[string]any){
-		"empty tag": func(m map[string]any) { field(m, "news", "tag", "") },
-		"empty name": func(m map[string]any) {
-			field(m, "providers", "texts", map[string]any{"en": map[string]any{"description": "ARM servers in Europe.", "name": ""}})
-		},
-		"empty promo": func(m map[string]any) {
-			field(m, "providers", "texts", map[string]any{"en": map[string]any{"description": "ARM servers in Europe.", "promoText": "", "promoTitle": ""}})
-		},
-		"null plan texts": func(m map[string]any) {
-			p := m["providers"].([]any)[0].(map[string]any)
-			p["plans"].([]any)[0].(map[string]any)["texts"] = nil
-		},
-	} {
-		var m map[string]any
-		if err := json.Unmarshal(payload, &m); err != nil {
-			t.Fatal(err)
-		}
-		edit(m)
-		raw, _ := json.Marshal(m)
-		bad, err := Canonical(raw)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = OpenBundle(pub(rootKey), signedWith(t, bundleKey, c, KindBundle, bad), now)
-		var fe *FieldError
-		if !errors.As(err, &fe) || fe.Field != "encoding" {
-			t.Fatalf("%s: %v", name, err)
-		}
-	}
-}
-
-func field(m map[string]any, list, key string, v any) {
-	m[list].([]any)[0].(map[string]any)[key] = v
-}
-
-func signedWith(t *testing.T, key ed25519.PrivateKey, c Certificate, kind Kind, payload []byte) Envelope {
+func signedWith(t testing.TB, key ed25519.PrivateKey, c Certificate, kind Kind, payload []byte) Envelope {
 	t.Helper()
 	sig, err := sign.Sign(key, sign.ContextBundle, signedBytes(kind, payload))
 	if err != nil {
@@ -405,14 +298,8 @@ func TestOpenAttacks(t *testing.T) {
 			e.Cert.Signature = sig
 			return e
 		}, pub(rootKey), now, ErrCert},
-		{"non-canonical payload", func() Envelope {
-			return signedWith(t, bundleKey, goodCert, KindBundle, indentRaw(payload))
-		}, pub(rootKey), now, ErrCanonical},
-		{"float in payload", func() Envelope {
+		{"float in a known integer", func() Envelope {
 			return signedWith(t, bundleKey, goodCert, KindBundle, bytes.Replace(bytes.Clone(payload), []byte(`"version":18`), []byte(`"version":18.5`), 1))
-		}, pub(rootKey), now, ErrCanonical},
-		{"unknown field in payload", func() Envelope {
-			return signedWith(t, bundleKey, goodCert, KindBundle, bytes.Replace(bytes.Clone(payload), []byte(`{"banner"`), []byte(`{"admin":true,"banner"`), 1))
 		}, pub(rootKey), now, ErrInvalid},
 		{"signed but invalid document", func() Envelope {
 			return signedWith(t, bundleKey, goodCert, KindBundle, bytes.Replace(bytes.Clone(payload), []byte(`"v":1`), []byte(`"v":2`), 1))
@@ -426,12 +313,6 @@ func TestOpenAttacks(t *testing.T) {
 			}
 		})
 	}
-}
-
-func indentRaw(raw []byte) []byte {
-	var buf bytes.Buffer
-	_ = json.Indent(&buf, raw, "", " ")
-	return buf.Bytes()
 }
 
 func TestOpenState(t *testing.T) {
@@ -535,7 +416,11 @@ func TestDecodeEnvelope(t *testing.T) {
 		err  error
 	}{
 		{"valid", raw, nil},
-		{"unknown field", bytes.Replace(raw, []byte(`{"cert"`), []byte(`{"x":1,"cert"`), 1), ErrEnvelope},
+		{"unknown field", bytes.Replace(raw, []byte(`{"cert"`), []byte(`{"x":1,"cert"`), 1), nil},
+		{"unknown field beside the certificate", bytes.Replace(raw, []byte(`{"cert":{`), []byte(`{"cert":{"next":[1.5],`), 1), nil},
+		{"duplicate kind", bytes.Replace(raw, []byte(`{"cert"`), []byte(`{"kind":"bundle","cert"`), 1), ErrEnvelope},
+		{"duplicate key in an unknown field", bytes.Replace(raw, []byte(`{"cert"`), []byte(`{"x":{"a":1,"a":2},"cert"`), 1), ErrEnvelope},
+		{"kind in another case only", bytes.Replace(raw, []byte(`"kind"`), []byte(`"Kind"`), 1), ErrEnvelope},
 		{"unknown kind", bytes.Replace(raw, []byte(`"kind":"bundle"`), []byte(`"kind":"news"`), 1), ErrEnvelope},
 		{"bad base64", bytes.Replace(raw, []byte(`"signature":"`), []byte(`"signature":"!`), 1), ErrEnvelope},
 		{"trailing data", append(bytes.Clone(raw), '{', '}'), ErrEnvelope},
@@ -595,7 +480,7 @@ func TestBundleValidate(t *testing.T) {
 	}{
 		{"valid", func(*Bundle) {}, ""},
 		{"empty lists", func(b *Bundle) {
-			b.Catalog, b.News, b.Providers, b.Flags, b.Edges, b.Banner, b.Support = nil, nil, nil, nil, nil, nil, Support{}
+			b.Catalog, b.News, b.Providers, b.Banner, b.Support = nil, nil, nil, nil, Support{}
 		}, ""},
 		{"format version", func(b *Bundle) { b.V = 2 }, "v"},
 		{"version zero", func(b *Bundle) { b.Version = 0 }, "version"},
@@ -720,19 +605,7 @@ func TestBundleValidate(t *testing.T) {
 		{"support amounts not ascending", func(b *Bundle) { b.Support.Regions[0].OneTime = []int64{500, 300} }, "support.regions.amounts"},
 		{"support zero amount", func(b *Bundle) { b.Support.Regions[0].Monthly = []int64{0} }, "support.regions.amounts"},
 		{"support duplicate region", func(b *Bundle) { b.Support.Regions[1] = b.Support.Regions[0] }, "support.regions"},
-		{"flag rollout", func(b *Bundle) { b.Flags[0].Rollout = 101 }, "flags.rollout"},
-		{"flag cohort range", func(b *Bundle) { b.Flags[1].Cohorts[0] = CohortRange{From: 50, To: 10} }, "flags.cohorts"},
-		{"flag cohort beyond buckets", func(b *Bundle) { b.Flags[1].Cohorts[0] = CohortRange{From: 50, To: CohortBuckets} }, "flags.cohorts"},
-		{"duplicate flag", func(b *Bundle) { b.Flags[1].Key = b.Flags[0].Key }, "flags.key"},
 		{"banner without text", func(b *Bundle) { b.Banner.Texts = map[string]BannerText{"en": {}} }, "banner.texts"},
-		{"edge over http", func(b *Bundle) { b.Edges[0].URL = "http://edge.example.test" }, "edges.url"},
-		{"duplicate edge", func(b *Bundle) { b.Edges[1].URL = b.Edges[0].URL }, "edges.url"},
-		{"edge weight", func(b *Bundle) { b.Edges[0].Weight = 0 }, "edges.weight"},
-		{"too many edges", func(b *Bundle) {
-			for range MaxEdges {
-				b.Edges = append(b.Edges, b.Edges[0])
-			}
-		}, "edges"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -826,67 +699,8 @@ func TestValidTabIcon(t *testing.T) {
 	}
 }
 
-func TestCohort(t *testing.T) {
-	p, _ := id.DecodeID(ownerID)
-	old, _ := id.EncodeBech32m("old", p)
-	tests := []struct {
-		name, a, b string
-		same       bool
-	}{
-		{"deterministic", ownerID, ownerID, true},
-		{"another prefix is another id", ownerID, old, false},
-		{"case does not matter", ownerID, strings.ToUpper(ownerID), true},
-		{"other id", ownerID, strangerI, false},
-	}
-	for _, tt := range tests {
-		if got := Cohort(tt.a, "support-card-b") == Cohort(tt.b, "support-card-b"); got != tt.same {
-			t.Errorf("%s: same = %v", tt.name, got)
-		}
-	}
-	if got, want := Cohort(ownerID, "support-card-b"), cohortVector; got != want {
-		t.Fatalf("Cohort = %d, want %d", got, want)
-	}
-	enabled := 0
-	const n = 4000
-	for i := range n {
-		k := fixedKey("cohort " + string(rune('a'+i%26)) + string(rune(i)))
-		s, _ := id.EncodeID(pub(k))
-		c := Cohort(s, "news-page")
-		if c < 0 || c >= CohortBuckets {
-			t.Fatalf("cohort %d out of range", c)
-		}
-		if (Flag{Key: "news-page", Rollout: 30}).Enabled(s) {
-			enabled++
-		}
-	}
-	if enabled < n*25/100 || enabled > n*35/100 {
-		t.Fatalf("30%% rollout enabled %d of %d", enabled, n)
-	}
-}
-
-const cohortVector = 6597
-
-func TestFlagEnabled(t *testing.T) {
-	c := Cohort(ownerID, "f")
-	tests := []struct {
-		name string
-		flag Flag
-		want bool
-	}{
-		{"full rollout", Flag{Key: "f", Rollout: 100}, true},
-		{"no rollout", Flag{Key: "f"}, false},
-		{"cohort range hit", Flag{Key: "f", Cohorts: []CohortRange{{From: c, To: c}}}, true},
-		{"cohort range miss", Flag{Key: "f", Cohorts: []CohortRange{{From: (c + 1) % CohortBuckets, To: (c + 1) % CohortBuckets}}}, false},
-	}
-	for _, tt := range tests {
-		if got := tt.flag.Enabled(ownerID); got != tt.want {
-			t.Errorf("%s: Enabled = %v", tt.name, got)
-		}
-	}
-}
-
 func FuzzDecodeEnvelope(f *testing.F) {
-	for _, name := range []string{"bundle.golden.json", "state.golden.json", "bundle-earlier.json"} {
+	for _, name := range []string{"bundle.golden.json", "state.golden.json", "bundle.future.golden.json", "state.future.golden.json"} {
 		raw, err := os.ReadFile(filepath.Join("testdata", name))
 		if err != nil {
 			f.Fatal(err)
@@ -920,6 +734,10 @@ func FuzzOpenPayload(f *testing.F) {
 	f.Add(b, false)
 	f.Add(s, true)
 	f.Add([]byte(`{"v":1}`), false)
+	f.Add(futureBundle(f), false)
+	f.Add(futureState(f), true)
+	f.Add(bytes.Replace(b, []byte(`{"banner"`), []byte(`{"x":{"a":1,"a":2},"banner"`), 1), false)
+	f.Add(bytes.Replace(b, []byte(`"version":18`), []byte(`"version":18,"Version":17`), 1), false)
 	noPreview := sampleBundle()
 	noPreview.Catalog[0].Preview, noPreview.Catalog[0].Variants[1].Preview = nil, nil
 	np, _ := Marshal(noPreview)
@@ -937,12 +755,12 @@ func FuzzOpenPayload(f *testing.F) {
 		sig, _ := sign.Sign(bundleKey, sign.ContextBundle, signedBytes(kind, payload))
 		e := Envelope{Kind: kind, Payload: payload, Signature: sig, Cert: c}
 		if state {
-			if st, err := OpenState(pub(rootKey), e, now, ownerID); err == nil && st.Validate() != nil {
+			if st, err := OpenState(pub(rootKey), e, now, ownerID); err == nil && (st.validate(true) != nil || !jsontext.Value(payload).IsValid()) {
 				t.Fatal("opened an invalid state")
 			}
 			return
 		}
-		if bu, err := OpenBundle(pub(rootKey), e, now); err == nil && bu.Validate() != nil {
+		if bu, err := OpenBundle(pub(rootKey), e, now); err == nil && (bu.validate(true) != nil || !jsontext.Value(payload).IsValid()) {
 			t.Fatal("opened an invalid bundle")
 		}
 	})

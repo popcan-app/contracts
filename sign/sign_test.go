@@ -51,6 +51,14 @@ func TestContextsArePrefixFree(t *testing.T) {
 	}
 }
 
+func TestWithdrawnContextsStayUnknown(t *testing.T) {
+	for _, c := range []string{"popcan-dns-v1", "popcan-dns-probe-v1", "popcan-dns-registry-v1"} {
+		if _, err := Sign(fixedKey("sign test"), c, nil); !errors.Is(err, ErrContext) {
+			t.Fatalf("%s: %v", c, err)
+		}
+	}
+}
+
 func TestCrossContextFails(t *testing.T) {
 	key := fixedKey("sign test")
 	pub, _ := key.Public().(ed25519.PublicKey)

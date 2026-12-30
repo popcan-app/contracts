@@ -10,10 +10,9 @@ import (
 )
 
 const (
-	maxSlug    = 64
-	maxURL     = 512
-	maxShort   = 64
-	maxVersion = 32
+	maxSlug  = 64
+	maxURL   = 512
+	maxShort = 64
 )
 
 func slugOK(s string) bool {

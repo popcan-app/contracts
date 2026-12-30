@@ -339,3 +339,32 @@ func FuzzDecodeID(f *testing.F) {
 		}
 	})
 }
+
+func TestDeriveKeyUnlinkable(t *testing.T) {
+	phrase := vectors[1].mnemonic
+	ident, err := FromMnemonic(phrase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := DeriveKey(phrase, "popcan-test/ed25519/v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ident.PublicKey().Equal(other.Public()) {
+		t.Fatal("another info string gives the ID key")
+	}
+	again, err := DeriveKey(strings.ToUpper(phrase), "popcan-test/ed25519/v1")
+	if err != nil || !again.Equal(other) {
+		t.Fatalf("derivation is not stable: %v", err)
+	}
+	same, err := DeriveKey(phrase, KeyInfo)
+	if err != nil || !ident.PublicKey().Equal(same.Public()) {
+		t.Fatalf("the ID info differs from FromMnemonic: %v", err)
+	}
+	if _, err := DeriveKey("abandon", KeyInfo); err == nil {
+		t.Fatal("derived from a bad phrase")
+	}
+	if _, err := DeriveKey(phrase, ""); !errors.Is(err, ErrDerive) {
+		t.Fatalf("empty info: %v", err)
+	}
+}

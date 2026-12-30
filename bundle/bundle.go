@@ -13,14 +13,11 @@ const (
 	MaxNews       = 200
 	MaxProviders  = 100
 	MaxPlans      = 50
-	MaxFlags      = 500
-	MaxEdges      = 32
 	MaxLocales    = 32
 	MaxVariants   = 8
 	MaxBadges     = 8
 	MaxRegions    = 300
 	MaxAmounts    = 8
-	MaxCohorts    = 16
 	MaxAssetBytes = 32 << 20
 	MinContrast   = 3.0
 
@@ -37,18 +34,15 @@ func PathRedirect(provider, plan string) (string, bool) {
 }
 
 type Bundle struct {
-	V          int           `json:"v"`
-	Version    int64         `json:"version"`
-	Channel    string        `json:"channel"`
-	IssuedAt   time.Time     `json:"issuedAt"`
-	MinVersion string        `json:"minVersion,omitempty"`
-	Catalog    []Achievement `json:"catalog"`
-	News       []News        `json:"news"`
-	Providers  []Provider    `json:"providers"`
-	Support    Support       `json:"support"`
-	Flags      []Flag        `json:"flags"`
-	Banner     *Banner       `json:"banner,omitempty"`
-	Edges      []Edge        `json:"edges"`
+	V         int           `json:"v"`
+	Version   int64         `json:"version"`
+	Channel   string        `json:"channel"`
+	IssuedAt  time.Time     `json:"issuedAt"`
+	Catalog   []Achievement `json:"catalog"`
+	News      []News        `json:"news"`
+	Providers []Provider    `json:"providers"`
+	Support   Support       `json:"support"`
+	Banner    *Banner       `json:"banner,omitempty"`
 }
 
 type Asset struct {
@@ -132,14 +126,8 @@ type News struct {
 	ExpiresAt time.Time           `json:"expiresAt,omitzero"`
 	Pinned    bool                `json:"pinned,omitempty"`
 	Tag       string              `json:"tag,omitempty"`
-	Audience  Audience            `json:"audience,omitzero"`
 	Texts     map[string]NewsText `json:"texts"`
 	Image     *Asset              `json:"image,omitempty"`
-}
-
-type Audience struct {
-	Channels   []string `json:"channels,omitempty"`
-	MinVersion string   `json:"minVersion,omitempty"`
 }
 
 type NewsText struct {
@@ -152,6 +140,8 @@ const (
 	SeverityWarning  = "warning"
 	SeverityCritical = "critical"
 )
+
+func Severities() []string { return []string{SeverityInfo, SeverityWarning, SeverityCritical} }
 
 const (
 	TagRelease = "release"
@@ -197,6 +187,20 @@ type Plan struct {
 	Texts      map[string]PlanText `json:"texts,omitempty"`
 }
 
+const (
+	DiskSSD  = "ssd"
+	DiskNVMe = "nvme"
+	DiskHDD  = "hdd"
+
+	PeriodHour  = "hour"
+	PeriodMonth = "month"
+	PeriodYear  = "year"
+)
+
+func DiskKinds() []string { return []string{DiskSSD, DiskNVMe, DiskHDD} }
+
+func Periods() []string { return []string{PeriodHour, PeriodMonth, PeriodYear} }
+
 type PlanText struct {
 	Name string `json:"name"`
 }
@@ -215,17 +219,6 @@ type SupportRegion struct {
 
 const AnyRegion = "*"
 
-type Flag struct {
-	Key     string        `json:"key"`
-	Rollout int           `json:"rollout"`
-	Cohorts []CohortRange `json:"cohorts,omitempty"`
-}
-
-type CohortRange struct {
-	From int `json:"from"`
-	To   int `json:"to"`
-}
-
 type Banner struct {
 	Severity string                `json:"severity"`
 	Texts    map[string]BannerText `json:"texts"`
@@ -237,15 +230,11 @@ type BannerText struct {
 	Text string `json:"text"`
 }
 
-type Edge struct {
-	URL    string `json:"url"`
-	Region string `json:"region,omitempty"`
-	Weight int    `json:"weight"`
-}
-
 func (Bundle) Kind() Kind { return KindBundle }
 
-func (b Bundle) Validate() error {
+func (b Bundle) Validate() error { return b.validate(false) }
+
+func (b Bundle) validate(read bool) error {
 	switch {
 	case b.V != FormatVersion:
 		return invalid("v")
@@ -255,22 +244,16 @@ func (b Bundle) Validate() error {
 		return invalid("channel")
 	case !timeOK(b.IssuedAt):
 		return invalid("issuedAt")
-	case !printableOK(b.MinVersion, maxVersion):
-		return invalid("minVersion")
 	case len(b.Catalog) > MaxCatalog:
 		return invalid("catalog")
 	case len(b.News) > MaxNews:
 		return invalid("news")
 	case len(b.Providers) > MaxProviders:
 		return invalid("providers")
-	case len(b.Flags) > MaxFlags:
-		return invalid("flags")
-	case len(b.Edges) > MaxEdges:
-		return invalid("edges")
 	}
 	seen := map[string]bool{}
 	for _, a := range b.Catalog {
-		if err := a.validate(); err != nil {
+		if err := a.validate(read); err != nil {
 			return err
 		}
 		if seen[a.Slug] {
@@ -290,7 +273,7 @@ func (b Bundle) Validate() error {
 	}
 	clear(seen)
 	for _, p := range b.Providers {
-		if err := p.validate(); err != nil {
+		if err := p.validate(read); err != nil {
 			return err
 		}
 		if seen[p.Slug] {
@@ -301,32 +284,9 @@ func (b Bundle) Validate() error {
 	if err := b.Support.validate(); err != nil {
 		return err
 	}
-	clear(seen)
-	for _, f := range b.Flags {
-		if err := f.validate(); err != nil {
-			return err
-		}
-		if seen[f.Key] {
-			return invalid("flags.key")
-		}
-		seen[f.Key] = true
-	}
 	if b.Banner != nil {
 		if err := b.Banner.validate(); err != nil {
 			return err
-		}
-	}
-	clear(seen)
-	for _, e := range b.Edges {
-		if !httpsOK(e.URL) || seen[e.URL] {
-			return invalid("edges.url")
-		}
-		seen[e.URL] = true
-		if e.Region != "" && !slugOK(e.Region) {
-			return invalid("edges.region")
-		}
-		if e.Weight < 1 || e.Weight > 1000 {
-			return invalid("edges.weight")
 		}
 	}
 	return nil
@@ -360,7 +320,8 @@ func texts[T any](m map[string]T, field string, ok func(T) bool) error {
 	return nil
 }
 
-func (a Achievement) validate() error {
+func (a Achievement) validate(read bool) error {
+	unknownRule := read && a.Rule.Kind == ""
 	switch {
 	case !slugOK(a.Slug):
 		return invalid("catalog.slug")
@@ -372,9 +333,9 @@ func (a Achievement) validate() error {
 		return invalid("catalog.series")
 	case a.Tier < 0 || a.Tier > 10:
 		return invalid("catalog.tier")
-	case !slices.Contains(RuleKinds(), a.Rule.Kind):
+	case !unknownRule && !slices.Contains(RuleKinds(), a.Rule.Kind):
 		return invalid("catalog.rule.kind")
-	case a.Rule.Metric != "" && !slugOK(a.Rule.Metric), a.Rule.Kind != RuleEvent && a.Rule.Metric == "":
+	case a.Rule.Metric != "" && !slugOK(a.Rule.Metric), !unknownRule && a.Rule.Kind != RuleEvent && a.Rule.Metric == "":
 		return invalid("catalog.rule.metric")
 	case a.Rule.Target < 0:
 		return invalid("catalog.rule.target")
@@ -446,9 +407,7 @@ func (r Rect) ok() bool {
 	return r.X >= 0 && r.Y >= 0 && r.W > 0 && r.H > 0 && r.X+r.W <= maxPixels && r.Y+r.H <= maxPixels
 }
 
-func severityOK(s string) bool {
-	return s == SeverityInfo || s == SeverityWarning || s == SeverityCritical
-}
+func severityOK(s string) bool { return slices.Contains(Severities(), s) }
 
 func (n News) validate() error {
 	switch {
@@ -460,15 +419,8 @@ func (n News) validate() error {
 		return invalid("news.publishAt")
 	case !optionalTimeOK(n.ExpiresAt) || (!n.ExpiresAt.IsZero() && !n.ExpiresAt.After(n.PublishAt)):
 		return invalid("news.expiresAt")
-	case len(n.Audience.Channels) > 8 || !printableOK(n.Audience.MinVersion, maxVersion):
-		return invalid("news.audience")
 	case n.Tag != "" && !slices.Contains(NewsTags(), n.Tag):
 		return invalid("news.tag")
-	}
-	for _, c := range n.Audience.Channels {
-		if !slugOK(c) {
-			return invalid("news.audience")
-		}
 	}
 	if n.Image != nil {
 		if err := n.Image.validate("news.image"); err != nil {
@@ -480,7 +432,7 @@ func (n News) validate() error {
 	})
 }
 
-func (p Provider) validate() error {
+func (p Provider) validate(read bool) error {
 	switch {
 	case !slugOK(p.Slug):
 		return invalid("providers.slug")
@@ -528,14 +480,14 @@ func (p Provider) validate() error {
 			return invalid("providers.plans.id")
 		}
 		ids[pl.ID] = true
-		if err := pl.validate(); err != nil {
+		if err := pl.validate(read); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (pl Plan) validate() error {
+func (pl Plan) validate(read bool) error {
 	switch {
 	case pl.CPU < 1 || pl.CPU > 1024:
 		return invalid("providers.plans.cpu")
@@ -543,7 +495,7 @@ func (pl Plan) validate() error {
 		return invalid("providers.plans.ramMb")
 	case pl.DiskGB < 1 || pl.DiskGB > 1<<20:
 		return invalid("providers.plans.diskGb")
-	case pl.DiskKind != "ssd" && pl.DiskKind != "nvme" && pl.DiskKind != "hdd":
+	case !slices.Contains(DiskKinds(), pl.DiskKind) && (!read || pl.DiskKind != ""):
 		return invalid("providers.plans.diskKind")
 	case pl.TrafficTB < 0 || pl.TrafficTB > 1<<16:
 		return invalid("providers.plans.trafficTb")
@@ -553,7 +505,7 @@ func (pl Plan) validate() error {
 		return invalid("providers.plans.priceMinor")
 	case !currencyOK(pl.Currency):
 		return invalid("providers.plans.currency")
-	case pl.Period != "hour" && pl.Period != "month" && pl.Period != "year":
+	case !slices.Contains(Periods(), pl.Period) && (!read || pl.Period != ""):
 		return invalid("providers.plans.period")
 	case len(pl.Badges) > MaxBadges:
 		return invalid("providers.plans.badges")
@@ -606,24 +558,6 @@ func amountsOK(a []int64) bool {
 		}
 	}
 	return true
-}
-
-func (f Flag) validate() error {
-	if !slugOK(f.Key) {
-		return invalid("flags.key")
-	}
-	if f.Rollout < 0 || f.Rollout > 100 {
-		return invalid("flags.rollout")
-	}
-	if len(f.Cohorts) > MaxCohorts {
-		return invalid("flags.cohorts")
-	}
-	for _, c := range f.Cohorts {
-		if c.From < 0 || c.To > CohortBuckets-1 || c.From > c.To {
-			return invalid("flags.cohorts")
-		}
-	}
-	return nil
 }
 
 func (b Banner) validate() error {

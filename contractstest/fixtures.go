@@ -75,7 +75,6 @@ func Bundle(version int64) bundle.Bundle {
 		Channel:  "stable",
 		IssuedAt: Epoch(),
 		Support:  bundle.Support{SiteURL: "https://pay.example.test"},
-		Edges:    []bundle.Edge{{URL: "https://edge.example.test", Weight: 1}},
 	}
 }
 

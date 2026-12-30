@@ -16,8 +16,8 @@
 3. The Popcan server (popcan-app/popcan) and the portal use these contracts — in progress.
 4. The join protocol between servers — done 2026-12-05, removed 2026-12-24 (DECISIONS 23).
 5. Relay tickets and the relay map in the bundle — done 2026-12-05, removed 2026-12-24 (DECISIONS 23).
-6. The DNS contract for `cans.page` (`dns`): DNS key, names, claims, updates, address table, probes, address state —
-   done 2026-12-05; the per-name status envelope (`dns.OpenStatus`) and the fake edge's DNS routes — done 2026-12-05;
-   the rest of the signed DNS registry stays in the portal (`internal/dnsreg`).
+6. The dynamic DNS contract (`dns`) — done 2026-12-05, removed 2026-12-30 (DECISIONS 25).
 7. The sealed data export (`export`: request body, HPKE-sealed document of kind `export`, the signed read), an optional
    `preview` asset on catalog entries and variants, and the fake edge's identity routes and failure knobs — done 2026-12-05.
+8. Bundle, state and export that can grow; flags, cohorts, edges, minimum version and audience removed from the bundle —
+   done 2026-12-30 (DECISIONS 26, 27).

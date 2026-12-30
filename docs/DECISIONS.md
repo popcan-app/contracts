@@ -99,7 +99,7 @@ server. Details taken without the maintainer, specified in `join/README.md`:
 
 ## 9. Relay tickets and the DNS contract live here (2026-12-05)
 
-The parts about the relay are withdrawn by 23.
+The parts about the relay are withdrawn by 23, the parts about DNS by 25.
 
 The maintainer asked for the relay ticket format and the `cans.page` DNS contract in `contracts`, because the Popcan
 server and the portal both speak them. Details taken without the maintainer, specified in `relay/README.md` and
@@ -136,7 +136,7 @@ server and the portal both speak them. Details taken without the maintainer, spe
 
 ## 10. Review of the relay and DNS contracts (2026-12-05)
 
-The parts about the relay are withdrawn by 23.
+The parts about the relay are withdrawn by 23, the parts about DNS by 25.
 
 Taken without the maintainer after review; refines decision 9 (the range-table and name clauses) and the relay map in
 the bundle.
@@ -197,6 +197,8 @@ the old name on the wire. `cannery` stays a reserved DNS label next to the new `
 
 ## 14. Hosting names, promo texts and news tags in the bundle (2026-12-05)
 
+What it says about readers refusing unknown tags, unknown fields and a second encoding is superseded by 27.
+
 The Popcan panel's Hosting and News designs need a provider name, plan names, a promo title and text, and a news
 category filter (popcan docs/QUESTIONS.md 13).
 
@@ -214,6 +216,8 @@ category filter (popcan docs/QUESTIONS.md 13).
 
 ## 15. Shown names are visible and trimmed; the new fields are a one-way break for older readers (2026-12-05)
 
+What it says about readers refusing unknown tags, unknown fields and a second encoding is superseded by 27.
+
 Review of decision 14 found that a name could be blank to the eye (`" "`, `"\u200b"`, `"\ufeff"`) or carry U+2028 /
 U+2029 in a one-line field, which the portal already refused.
 
@@ -229,6 +233,8 @@ U+2029 in a one-line field, which the portal already refused.
   first release on, a new optional field either ships to every reader before the portal sets it or bumps `v`.
 
 ## 16. The DNS status envelope moves here; the claim answer is the status list (2026-12-05)
+
+Withdrawn by 25.
 
 Taken without the maintainer while building Popcan's DDNS client. The portal's edge answers claims with a JSON array of
 core-signed `dns-status` envelopes and updates with one envelope, so Popcan has to open them; the format lived only in
@@ -322,3 +328,38 @@ closed ones for the writer, because an installed app is older than its server.
 
 A call that belongs to a wait for a code carries neither number nor name, whatever the mode of the wait: the code may be
 the number, and one rule that can be checked on the record itself is safer than one that depends on the wait.
+
+## 25. No dynamic DNS contract (2026-12-30)
+
+The maintainer decided that the free-name design this contract served is dropped before launch. The package `dns`, its
+range table, the contexts `popcan-dns-v1`, `popcan-dns-probe-v1` and `popcan-dns-registry-v1`, and the DNS routes of the
+fake edge are removed; this withdraws 16 and the DNS parts of 9 and 10. The withdrawn context strings are not used again
+for another message. `id.DeriveKey` stays, with its tests in `id`. Nothing had launched.
+
+## 26. The bundle holds only what Popcan reads (2026-12-30)
+
+`flags` with their cohorts, `edges`, `minVersion` and the `audience` of a news item are removed: Popcan reads none of
+them (of the audience only a fixed channel), and a document that can grow (27) takes such a field back on the day a reader
+needs it. `banner` and `channel` stay. `v` stays 1, since nothing had launched. The ingest batch and its registry, and
+`instances`, `progress` and `rarity` of the state are unchanged.
+
+## 27. Bundle, state and export can grow without a new version (2026-12-30)
+
+An installed server is older than what the core publishes. Until now one new optional field, or one new news tag, made
+every older reader refuse the whole document (14, 15), so the format could not change after the first release.
+
+- **Unknown fields are skipped**, at every level of the payload and in the envelope around it. The signature covers the
+  bytes received; nothing is encoded again and compared, so whitespace, key order and numbers in unknown fields do not
+  matter. This supersedes the one-encoding rule of 10 and 14 for readers. Writers stay canonical and deterministic.
+- **Ambiguity is refused.** Two parsers that disagree on a document are the danger of leniency, so a key given twice,
+  anywhere, also inside an unknown field, invalid UTF-8 and data after the document refuse it, and names match in exact
+  case only. `encoding/json/v2` from the standard library does all of this; version 1 takes the last duplicate and
+  matches `Version` as `version`.
+- **An unknown value of a closed list costs at most its item.** The answer per field is a table in `bundle/README.md`.
+  Most values become neutral. A plan with an unknown billing period is dropped, because its price would be read wrongly.
+  An achievement with an unknown rule and an unlock with an unknown source are kept: somebody may have earned them.
+  Only a value that looks like a name (a slug) counts as one from a later version; anything else is malformed.
+- **Everything else stays strict:** types, caps, shapes and required fields. Caps and shapes therefore cannot widen, and a
+  field an old reader must not ignore cannot be added, without a new `v`.
+- **Certificates stay closed.** A new field in a certificate would most likely limit what its key may sign, and an old
+  reader must not skip a limit. Requests to an edge stay strict too: the edge decides what it stores and forwards.

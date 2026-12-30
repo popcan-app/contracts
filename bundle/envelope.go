@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"io"
 	"time"
 
@@ -145,12 +147,7 @@ func DecodeEnvelope(raw []byte) (Envelope, error) {
 		return Envelope{}, ErrTooLarge
 	}
 	var e Envelope
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&e); err != nil {
-		return Envelope{}, ErrEnvelope
-	}
-	if _, err := dec.Token(); err != io.EOF {
+	if err := jsonv2.Unmarshal(raw, &e); err != nil {
 		return Envelope{}, ErrEnvelope
 	}
 	if !e.Kind.known() {
@@ -173,34 +170,43 @@ func Open(root ed25519.PublicKey, e Envelope, now time.Time) (Kind, []byte, erro
 	if err := sign.Verify(key, sign.ContextBundle, signedBytes(e.Kind, e.Payload), e.Signature); err != nil {
 		return "", nil, ErrSignature
 	}
-	canonical, err := Canonical(e.Payload)
-	if err != nil || !bytes.Equal(canonical, e.Payload) {
-		return "", nil, ErrCanonical
+	if !jsontext.Value(e.Payload).IsValid() {
+		return "", nil, ErrPayload
 	}
 	return e.Kind, e.Payload, nil
 }
 
+func OpenInto(root ed25519.PublicKey, e Envelope, now time.Time, want Kind, v any) error {
+	kind, payload, err := Open(root, e, now)
+	if err != nil {
+		return err
+	}
+	if kind != want {
+		return ErrKind
+	}
+	if err := jsonv2.Unmarshal(payload, v); err != nil {
+		return invalid("json")
+	}
+	return nil
+}
+
 func OpenBundle(root ed25519.PublicKey, e Envelope, now time.Time) (Bundle, error) {
 	var b Bundle
-	payload, err := openInto(root, e, now, KindBundle, &b)
-	if err != nil {
+	if err := OpenInto(root, e, now, KindBundle, &b); err != nil {
 		return Bundle{}, err
 	}
-	if err := b.Validate(); err != nil {
+	if err := b.settle(); err != nil {
 		return Bundle{}, err
-	}
-	if again, err := Marshal(b); err != nil || !bytes.Equal(again, payload) {
-		return Bundle{}, invalid("encoding")
 	}
 	return b, nil
 }
 
 func OpenState(root ed25519.PublicKey, e Envelope, now time.Time, wantID string) (State, error) {
 	var s State
-	if _, err := openInto(root, e, now, KindState, &s); err != nil {
+	if err := OpenInto(root, e, now, KindState, &s); err != nil {
 		return State{}, err
 	}
-	if err := s.Validate(); err != nil {
+	if err := s.settle(); err != nil {
 		return State{}, err
 	}
 	pubWant, err := id.DecodeID(wantID)
@@ -212,20 +218,6 @@ func OpenState(root ed25519.PublicKey, e Envelope, now time.Time, wantID string)
 		return State{}, ErrWrongID
 	}
 	return s, nil
-}
-
-func openInto(root ed25519.PublicKey, e Envelope, now time.Time, want Kind, v any) ([]byte, error) {
-	kind, payload, err := Open(root, e, now)
-	if err != nil {
-		return nil, err
-	}
-	if kind != want {
-		return nil, ErrKind
-	}
-	if err := strictDecode(payload, v); err != nil {
-		return nil, invalid("json")
-	}
-	return payload, nil
 }
 
 func decodeCanonical(raw []byte, v any) error {

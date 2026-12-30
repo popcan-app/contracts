@@ -5,9 +5,8 @@ Context-bound Ed25519 signatures and the signed HTTP requests between instances,
 ## Contexts
 
 Every signature covers `context + "\n" + message`. The contexts, one per message type, are `Contexts()`:
-`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `portal-core-v1`,
-`popcan-dns-v1` and `popcan-dns-probe-v1` (used by `dns`), and
-`popcan-export-read-v1` (used by `export` for the signed export read).
+`popcan-ingest-v2`, `popcan-merge-v1`, `popcan-pay-v1`, `popcan-root-v1`, `popcan-bundle-v1`, `portal-core-v1` and
+`popcan-export-read-v1` (used by `export` for the signed export read). A withdrawn context is never used again.
 No context is a prefix of another and none contains a newline, so a signature made for one message type never
 verifies as another (tested for every pair). `Sign` and `Verify` refuse unknown contexts (`ErrContext`).
 

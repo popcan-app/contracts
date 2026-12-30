@@ -13,7 +13,7 @@ library apart from the randomness `crypto/hpke` draws in `Seal` (DECISIONS.md 11
 
        {"recipient":"<base64url, no padding>","v":1}
 
-   canonical JSON, at most `MaxRequest` (2 KiB). `DecodeRequest` accepts exactly that (strict, canonical, `v` 1, a key
+   canonical JSON, at most `MaxRequest` (2 KiB). `DecodeRequest` accepts exactly that (strict, canonical, no unknown fields, `v` 1, a key
    `KEM().NewPublicKey` accepts) and refuses everything else with `ErrRequest` or `ErrKey`. The signature covers the
    body, so nobody but the ID chooses the recipient.
 3. The core builds the export, compresses it (gzip), encrypts it to the recipient and seals the result with the
@@ -44,7 +44,11 @@ states (`popcan-bundle-v1` over `export\n` ‖ payload), whose payload is canoni
 - `issuedAt` is whole seconds UTC, `expiresAt` exactly `issuedAt + 24 h` (`Lifetime`); `recipient` lets the instance
   pick the right private key; `sealed` is the HPKE encapsulated key followed by the ciphertext, at most `MaxSealed`
   (512 KiB). The whole envelope is at most `MaxDocument` (1 MiB), so it fits one envelope of a state push.
-- `Verify(root, raw, now)` checks the envelope, the certificate, the signature, the kind, the canonical payload, the
+- `Seal` writes canonical JSON; a reader skips fields it does not know, in the envelope and in the payload
+  (`bundle/README.md`, "Growing the format"). The signature covers the bytes received. A key given twice anywhere, a
+  known field with a wrong value, another `v` or another `suite` refuses the document (`ErrDocument`): a reader that does
+  not know the suite could not decrypt it.
+- `Verify(root, raw, now)` checks the envelope, the certificate, the signature, the kind, the payload, the
   fields above, and that `now` is before `expiresAt` (`ErrExpired`). Edges call it before they store anything.
   `Open(root, raw, now, wantID)` adds that the document names `wantID` in any accepted form (`ErrWrongID`).
 - `Seal` refuses a bad ID (`ErrWrongID`), a key of another suite (`ErrKey`), a plaintext above `MaxPlaintext` or a
@@ -70,8 +74,9 @@ IDs, as for states.
 - One error set; messages carry no IDs, keys or content.
 - `testdata/request.golden.json` and `testdata/export.golden.json` pin both encodings (deterministic randomness in the
   test through `testing/cryptotest`); the golden export decrypts with the fixture recipient key.
+  `testdata/export.future.golden.json` is an export with fields of a later version; it opens and decrypts.
 - Hostile input never panics: `FuzzDecodeRequest` (a decoded request re-encodes to itself), `FuzzVerify` (arbitrary
-  documents, also under a valid signature).
+  documents, also under a valid signature), `FuzzVerifyPayload` (arbitrary payloads under a valid signature).
 - Attack tests: another ID, expired, another root, a flipped ciphertext byte, a moved issue time, a document relabelled
   for another ID and re-signed, another recipient, a stretched lifetime, oversized input, a state envelope presented as
   an export, a tampered signature; for reads: another signer, an ingest signature, a stale one.

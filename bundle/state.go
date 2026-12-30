@@ -69,9 +69,13 @@ const (
 	SubscriptionInactive = "inactive"
 )
 
+func Subscriptions() []string { return []string{SubscriptionActive, SubscriptionInactive} }
+
 func (State) Kind() Kind { return KindState }
 
-func (s State) Validate() error {
+func (s State) Validate() error { return s.validate(false) }
+
+func (s State) validate(read bool) error {
 	canonical, err := id.Canonical(s.ID)
 	switch {
 	case s.V != FormatVersion:
@@ -94,13 +98,13 @@ func (s State) Validate() error {
 		return invalid("instances")
 	case s.Support.OneTimeAt != "" && !dateOK(s.Support.OneTimeAt):
 		return invalid("support.oneTimeAt")
-	case s.Support.Subscription != "" && s.Support.Subscription != SubscriptionActive && s.Support.Subscription != SubscriptionInactive:
+	case s.Support.Subscription != "" && !slices.Contains(Subscriptions(), s.Support.Subscription):
 		return invalid("support.subscription")
 	case s.Support.Months < 0 || s.Support.Months > MaxMonths:
 		return invalid("support.months")
 	}
 	for _, u := range s.Unlocks {
-		if !dateOK(u.At) || !slices.Contains(Sources(), u.Source) {
+		if !dateOK(u.At) || (!slices.Contains(Sources(), u.Source) && (!read || u.Source != "")) {
 			return invalid("unlocks")
 		}
 	}

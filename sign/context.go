@@ -15,16 +15,13 @@ const (
 	ContextBundle = "popcan-bundle-v1"
 	ContextCore   = "portal-core-v1"
 
-	ContextDNS      = "popcan-dns-v1"
-	ContextDNSProbe = "popcan-dns-probe-v1"
-
 	ContextExportRead = "popcan-export-read-v1"
 )
 
 func Contexts() []string {
 	return []string{
 		ContextIngest, ContextMerge, ContextPay, ContextRoot, ContextBundle, ContextCore,
-		ContextDNS, ContextDNSProbe, ContextExportRead,
+		ContextExportRead,
 	}
 }
 

@@ -11,39 +11,76 @@ The signed documents the core publishes and edges serve: the content bundle (`GE
 - The bundle key signs `kind + "\n" + payload` with context `popcan-bundle-v1` (`Seal`), where `kind` is `bundle`,
   `state` or `export` (the sealed data export, package `export`), so no document can be presented as another kind.
 - `Envelope{kind, payload, signature, cert{payload, signature}}` is JSON with the byte fields in standard base64;
-  `Encode` writes it canonically. `DecodeEnvelope` caps input at `MaxEnvelope` (4 MiB) and is strict.
+  `Encode` writes it canonically. `DecodeEnvelope` caps input at `MaxEnvelope` (4 MiB), refuses unknown kinds and
+  duplicate keys and skips unknown fields. Fields beside `payload` are not signed: a reader never trusts one it skips.
 - `Open(root, env, now)` checks, in order: the certificate's root signature, its shape, its purpose (`bundle`), its
-  validity at `now`, the kind, the envelope signature with the certified key, and that the payload is canonical JSON.
-  `OpenBundle` and `OpenState(…, wantID)` then decode strictly (unknown fields rejected) and run `Validate`;
-  `OpenState` also requires the state's ID to be the key of `wantID` (any accepted ID form). `VerifyCert` checks a
+  validity at `now`, the kind, the envelope signature with the certified key over the bytes received, and that the
+  payload is one JSON value with unique keys (`ErrPayload`). `OpenInto(…, want, v)` adds the kind and decodes into `v`.
+  `OpenBundle` and `OpenState(…, wantID)` then check every known field and settle unknown values ("Growing the
+  format"); `OpenState` also requires the state's ID to be the key of `wantID` (any accepted ID form). `VerifyCert` checks a
   certificate for any purpose (edges and pay use it for the core key when they do not pin it directly).
 
 ## Canonical JSON
 
-Signed payloads are canonical (`Canonical`, `Marshal`): object keys sorted bytewise, no insignificant whitespace,
+Writers seal canonical payloads (`Canonical`, `Marshal`): object keys sorted bytewise, no insignificant whitespace,
 strings escaped by `encoding/json` without HTML escaping, integers only (no fractions, exponents, `-0`, leading zeros
 or more than 19 digits). Times are RFC 3339 UTC strings in whole seconds. Rarity is integer basis points (0–10000);
 the texture offset `offsetU` is basis points of the circumference (0–9999). Equal documents seal to equal bytes
-(ed25519 is deterministic); `testdata/*.golden.json` pin both envelopes and their payloads.
+(ed25519 is deterministic); `testdata/*.golden.json` pin both envelopes and their payloads. Readers do not require the
+canonical form of a payload; only a certificate must be canonical.
+
+## Growing the format
+
+A reader is often older than the core. These rules hold for the envelope and the payload of a bundle, a state and an
+export, and let the core add to them without a new `v`:
+
+- **Unknown fields are skipped** at every level, whatever they hold. Names match in exact case: `Version` is an unknown
+  field, not `version`.
+- **The signature covers the bytes received.** Nothing is encoded again and compared.
+- **Known fields are checked as strictly as before:** type, shape, cap, required or not. `null` counts as absent. One bad
+  known field refuses the document (`*FieldError`; field `json` for a wrong type).
+- **A key given twice**, anywhere, also inside an unknown field, refuses the document, as do invalid UTF-8, data after
+  the document and nesting deeper than 10,000 levels.
+- **An unknown value of a closed list never refuses the document** if it looks like a name of a later version, which is a
+  slug (lower-case letters, digits, `.`, `_`, `-`, at most 64). A value that is no slug, or a missing required one, is
+  malformed and refuses the document. Per field:
+
+  | Field | Unknown value | Why |
+  | --- | --- | --- |
+  | `catalog[].rule.kind` | `""`; `metric` may be missing | The achievement, its target and its unlock can still be shown; the state carries the progress |
+  | `catalog[].colors.tab` | `metal` | Only a look |
+  | `news[].severity`, `banner.severity` | `info` | The text matters, no alarm is invented |
+  | `news[].tag` | `""`, untagged | Shown without a tag, found under "all" |
+  | `providers[].plans[].diskKind` | `""` | The size is still right |
+  | `providers[].plans[].period` | the plan is dropped, its provider stays | A price for an unknown period would be read wrongly |
+  | state `unlocks[].source` | `""` | An unlock is never taken away |
+  | state `support.subscription` | `""`, nothing said | Neither active nor inactive is claimed |
+  | `v`, `kind`, export `suite`, certificate `purpose` | the document is refused | They say how to read or trust all of it |
+
+- A dropped plan still counts towards the caps and must be valid in its other known fields.
+- `Validate` and `Seal` are for writers and refuse unknown values, and `""` where a value is required. An opened document
+  can therefore fail `Validate`; pass on the envelope as received, never seal an opened document again.
+- **A new `v` is needed** to widen a cap or a shape (a longer text, another form of locale), to stop writing a required
+  field, or to add a field that an old reader must not ignore.
+- **Certificates do not grow:** canonical JSON, no unknown fields, because a new field could limit what a key may sign.
+
+`testdata/bundle.future.*` and `state.future.*` are documents of an invented later version with unknown fields at every
+level and an unknown value in every list; the tests pin what a reader of today makes of them.
 
 ## Documents
 
 - `Bundle`: `v` 1, `version` (≥ 1, the number instances send back as `server.bundle`), `channel`, `issuedAt`,
-  `minVersion`, `catalog` (achievement definitions with every field of the portal plan 7.1: slug, version, category,
+  `catalog` (achievement definitions with every field of the portal plan 7.1: slug, version, category,
   series, tier, hidden, retired, per-locale texts with English required and descriptions up to 80 characters, rule
   kind/metric/target/unit, colours with base/ink contrast at least 3:1, can and lettering textures, an optional
-  `preview` asset (a small flat rendering of the can texture for lists, also optional on each variant; absent from
-  the payload when not set, so bundles sealed before it existed open unchanged), tab icon, variants), `news` (per-locale title and body, severity, publish and expiry times, audience, image, and an optional `tag`
-  from the closed list `release`, `image`, `tip`, `product`; any other value is refused), `providers` (per-locale
+  `preview` asset (a small flat rendering of the can texture for lists, also optional on each variant), tab icon,
+  variants), `news` (per-locale title and body, severity, publish and expiry times, image, and an optional
+  `tag`: `release`, `image`, `tip` or `product`), `providers` (per-locale
   description plus optional `name` (80 characters), `promoTitle` (120) and multi-line `promoText` (500), each of
   which, once set in any locale, must be set in English; logo, badges, sort, promo code, referral URL, plans with
   prices in minor units and an optional per-plan `texts` map of `name` (80 characters, English required when the map
   is present)),
-  `support` (amounts in minor units per region and currency, ascending), `flags` (rollout percent and hash-cohort
-  ranges), `banner` and `edges`.
-- `OpenBundle` refuses a payload that does not re-encode to the same bytes (field `encoding`): an optional field
-  spelled out empty (`"tag":""`, `"name":""`, `"texts":null`) is dropped on encoding, so it would give one bundle
-  two signed encodings. Bundles sealed before the hosting names, promo texts and news tags existed open unchanged.
+  `support` (amounts in minor units per region and currency, ascending) and `banner`.
 - `PathRedirect(provider, plan)` is the edge's referral redirect path `/r/{provider}/{plan}` for a provider slug and
   plan id; anything that is not a slug is refused (`false`), so the path never carries other segments or a query.
 - Assets are referenced by `sha256` (lower-case hex), `size` (1 byte to 32 MiB) and an `https` URL; consumers must
@@ -62,9 +99,8 @@ the texture offset `offsetU` is basis points of the circumference (0–9999). Eq
   UTF-8. A provider `name`, `promoTitle`, `promoText` and a plan `name`, when set, start and end with a visible
   character and hold at least one: no blank, whitespace-only or zero-width-only values, no untrimmed ones. `Validate` returns a `*FieldError` naming the field (matches `ErrInvalid`), never a
   value.
-- `Cohort(id, flagKey)` is `uint64(sha256(publicKey ‖ "\n" ‖ flagKey)[:8]) mod 10000`, so the lower- and upper-case
-  forms of one ID share cohorts; `Flag.Enabled` is on when the cohort is below `rollout × 100` or inside a range.
 - One error set (`errors.go`). No clock (callers pass `now`), no I/O, no package state.
-- Hostile input never panics: `FuzzDecodeEnvelope`, `FuzzOpenPayload` (arbitrary payloads under a valid signature),
+- Hostile input never panics: `FuzzDecodeEnvelope`, `FuzzOpenPayload` (arbitrary payloads under a valid signature,
+  documents of a later version among the seeds),
   `FuzzCanonical`, `FuzzValidTabIcon`, `FuzzVerifyCert` (arbitrary certificate payloads under a valid root
   signature).

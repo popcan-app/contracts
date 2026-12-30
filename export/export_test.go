@@ -7,6 +7,7 @@ import (
 	"crypto/hpke"
 	"crypto/sha256"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"flag"
 	"net/http"
@@ -178,6 +179,11 @@ func resealed(t *testing.T, raw []byte, mutate func(*Document)) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return signedPayload(t, payload)
+}
+
+func signedPayload(t testing.TB, payload []byte) []byte {
+	t.Helper()
 	sig, err := sign.Sign(bundleKey, sign.ContextBundle, append([]byte("export\n"), payload...))
 	if err != nil {
 		t.Fatal(err)
@@ -188,6 +194,86 @@ func resealed(t *testing.T, raw []byte, mutate func(*Document)) []byte {
 		t.Fatal(err)
 	}
 	return out
+}
+
+func payloadOf(t testing.TB, raw []byte) []byte {
+	t.Helper()
+	env, err := bundle.DecodeEnvelope(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return env.Payload
+}
+
+func TestOpenFutureExport(t *testing.T) {
+	cryptotest.SetGlobalRandom(t, 11)
+	alice, to := ident(t, 1), recipient(t, "alice")
+	payload := payloadOf(t, sealed(t, alice, to, now))
+	later := append([]byte(`{ "parts": [{"ratio": 0.5}, null], "Suite": "another", `), payload[1:]...)
+	golden(t, "export.future.golden.json", append(signedPayload(t, later), '\n'))
+	stored, err := os.ReadFile(filepath.Join("testdata", "export.future.golden.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := Open(pub(rootKey), stored, now, alice.ID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Decrypt(d, to); err != nil || !bytes.Equal(got, plain) {
+		t.Fatalf("future export does not decrypt: %v", err)
+	}
+}
+
+func TestVerifyPayloads(t *testing.T) {
+	alice, to := ident(t, 1), recipient(t, "alice")
+	payload := payloadOf(t, sealed(t, alice, to, now))
+	swap := func(from, into string) []byte {
+		out := bytes.Replace(bytes.Clone(payload), []byte(from), []byte(into), 1)
+		if bytes.Equal(out, payload) {
+			t.Fatalf("payload has no %s", from)
+		}
+		return out
+	}
+	tests := []struct {
+		name    string
+		payload []byte
+		err     error
+	}{
+		{"as sealed", payload, nil},
+		{"unknown field", swap(`{`, `{"parts":[1.5],`), nil},
+		{"duplicate id", swap(`{`, `{"id":"`+alice.ID()+`",`), ErrDocument},
+		{"duplicate key in an unknown field", swap(`{`, `{"parts":{"a":1,"a":1},`), ErrDocument},
+		{"another suite", swap(Suite, "mlkem1024-later"), ErrDocument},
+		{"version 2", swap(`"v":1`, `"v":2`), ErrDocument},
+		{"version as text", swap(`"v":1`, `"v":"1"`), ErrDocument},
+		{"suite in another case only", swap(`"suite"`, `"Suite"`), ErrDocument},
+		{"trailing data", append(bytes.Clone(payload), '1'), ErrDocument},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Verify(pub(rootKey), signedPayload(t, tt.payload), now); !errors.Is(err, tt.err) {
+				t.Fatalf("err = %v, want %v", err, tt.err)
+			}
+		})
+	}
+}
+
+func FuzzVerifyPayload(f *testing.F) {
+	raw, err := os.ReadFile(filepath.Join("testdata", "export.golden.json"))
+	if err != nil {
+		f.Fatal(err)
+	}
+	payload := payloadOf(f, raw)
+	f.Add(payload)
+	f.Add(append([]byte(`{"parts":[1.5],`), payload[1:]...))
+	f.Add(append([]byte(`{"v":2,`), payload[1:]...))
+	f.Add([]byte(`{"v":1}`))
+	f.Fuzz(func(t *testing.T, payload []byte) {
+		d, err := Verify(pub(rootKey), signedPayload(t, payload), now)
+		if err == nil && (d.Validate() != nil || !jsontext.Value(payload).IsValid()) {
+			t.Fatal("verified an invalid document")
+		}
+	})
 }
 
 func TestAttacks(t *testing.T) {

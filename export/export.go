@@ -207,16 +207,12 @@ func Verify(root ed25519.PublicKey, raw []byte, now time.Time) (Document, error)
 	if err != nil {
 		return Document{}, err
 	}
-	kind, payload, err := bundle.Open(root, env, now)
-	if err != nil {
-		return Document{}, err
-	}
-	if kind != bundle.KindExport {
-		return Document{}, ErrDocument
-	}
 	var d Document
-	if err := strict(payload, &d); err != nil {
-		return Document{}, ErrDocument
+	if err := bundle.OpenInto(root, env, now, bundle.KindExport, &d); err != nil {
+		if errors.Is(err, bundle.ErrPayload) || errors.Is(err, bundle.ErrInvalid) {
+			return Document{}, ErrDocument
+		}
+		return Document{}, err
 	}
 	if err := d.Validate(); err != nil {
 		return Document{}, err
