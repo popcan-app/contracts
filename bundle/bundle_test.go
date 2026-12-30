@@ -120,7 +120,7 @@ func sampleBundle() Bundle {
 			{Region: "eu", Currency: "EUR", OneTime: []int64{300, 500, 1000}, Monthly: []int64{300}},
 		}},
 		Banner: &Banner{Severity: SeverityWarning, Texts: map[string]BannerText{"en": {Text: "Edges are catching up."}}, URL: "https://status.example.test", Until: now.Add(6 * time.Hour)},
-		Models: sampleModels(), Advice: sampleAdvice(),
+		Models: sampleModels(), Advice: sampleAdvice(), Help: sampleHelp(),
 	}
 }
 
@@ -138,6 +138,7 @@ func sampleState() State {
 		},
 		Instances: 2,
 		Support:   SupportStatus{OneTimeAt: "2026-11-30", Subscription: SubscriptionActive, Months: 3},
+		Waiting:   true,
 	}
 }
 

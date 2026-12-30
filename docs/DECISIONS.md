@@ -464,3 +464,21 @@ every app not yet updated. The rule of each field is the table in `phone/README.
 - **`Decode` and `DecodeResolved` use `encoding/json/v2`** as every other reader here: a key given twice and names in another
   case were still taken in this package.
 - `v` stays 1: no phone app exists.
+
+## 34. The bundle carries help, and the state says that something waits (2026-12-30)
+
+The maintainer decided that people can get help and write to support from their panel, that he can close the page to new
+tickets with a line that says why, and set the limits himself. Details taken without the maintainer:
+
+- **Articles, mode, limits and key are one field of the bundle,** so all of it changes without a release of Popcan and is signed
+  like the rest.
+- **`Shows` and `MayOpen` are code here,** because a server that decides otherwise than the core shows a form whose letter is refused.
+- **`security` and `payment` pass every mode,** but not the limits, or they would be the way around them.
+- **An unknown mode reads as `open`.** The worst case is a letter that the core refuses with a reason.
+- **A key of an unknown suite stays as a key without a suite.** Dropping it whole would make "update to write to us" look like
+  "nobody takes letters now".
+- **The state has a yes or no, not a number:** an edge serves it, and how many messages somebody has is not its business. It is
+  called `waiting`, because `support` is the payment status.
+- **An envelope can be a `box`,** the sealed answers of support to one ID. `v` stays 1 everywhere: nothing had launched.
+- **The checks of single values and the HPKE suite moved to `internal/check` and `internal/suite`,** with no rule changed, so that two
+  packages cannot drift apart over what a text or a sealed document is.

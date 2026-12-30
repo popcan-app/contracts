@@ -159,6 +159,47 @@
       "version": 1
     }
   ],
+  "help": {
+    "articles": [
+      {
+        "id": "phone-does-not-start",
+        "texts": {
+          "en": {
+            "body": "Restart it first.\nThen look at the checks.",
+            "title": "The phone does not start"
+          },
+          "pt-BR": {
+            "body": "Reinicie primeiro.",
+            "title": "O telefone não inicia"
+          }
+        },
+        "topic": "phone"
+      },
+      {
+        "id": "lost-password",
+        "texts": {
+          "en": {
+            "body": "Set a new one on the server.",
+            "title": "Password lost"
+          }
+        },
+        "topic": "sign-in"
+      }
+    ],
+    "key": {
+      "public": "fZy8EwXDueW8GssHcNxdc8B5BRvH4NiohRuZ1JOctEBqvqO6GDYE0lsbLGB3sWqthCho1nJIzsFH0cEcKjwZrVQnr9dm4RNn2jwn5zlohPWc+pmeCeWISUkMrNaLwOEc51le22gpiOh0BrJ4T/i+xbI4OJIoOzRD1DK0YBlNpnC7lsAk9RcE0xcmYkhU8BJqRntE34p5GPd2O6wUXZyXLMoUPKChTcZH9mUSu9UeDXcCq6NJUJIcjrwWAZTFL2Wi2EW3rLoyrjIscpwwZ4R0F4AT1vRgbHWxx6rGVDOsAvkthyWf7nlL9JhW+KGxPXHDLJEgwYCpiYqmexGXNjSeGghI6rxva5QOBBAvajqViCQKCxmLkdh6SJp2i6pHGyA/09mG/cw0MRt171RzCJKPnji7f7Fahoi+V0NSlXOl9mlJWQyEp+glcYKKmIeF70BYK2zFcigw5nXO6/wEafkaKFU0LkWi/0FiibXAu0QT/9WpjKQALWnL66pL3RekkRtSRklnT7QvVQS+JBFkLpKhh5wUEbdRPNUe9/CrvUUnA+IYPSNAFWsm62tZIjV19DTMlfKRrrwSKCdkU5vDf6ifFryN8SFwRLeBBSZdp0uaX/ZgsKmjkWSB/xZWfSUQj/C896NsG6QVDwJfFaNfT9xv1vkTTHyMbovF6my0JtUjn/PBHPZff0GePRtKzeYlJNaKdjEGPGFFc7NQdgouCXGDS5FeAqgsUCI1b9IY8RQCg7eDtgrQQJmqsrQJPlusFAulZDkAHSPEw5RrGUYvCfCTWcscAbBM/gYezavBW0yFYWogdLUyjGRVJiJ4BYPPd2ZSMvwoasKCLntthVipC4dbYVic/hZX2+AK+KJM7StCmJAiA1MVLZIh1kYYrNx96ZqYI4lt8FgfJUZZspeeGZRL3sCERxFlRNpO0/wEWVCEypO91hcnV8CxR7pGLIEItKGYgFyZD8mVxtcRB/cUUQgTQZB1fvUIVqOc39IdFpV2bTR5sjWKyJUNiTMWlOp8QIin8hZFgeq2SQMoc5Ovf+cQvLSVAPkfKBuds3OVUufGHvlStTU4KBiPPnh66jQhkbYhUoWTsOlKTvdbD4YwrFNisDcdq7A3Q/VVEMg0U1OpR1Nm8bZEBoQ3QViSM1kwzgSjawBD6aOl5uw+5oQGAzF4WOUfALOi+kh/rkOvjaYeQTNXyKdBqhskBzZDbmR7P3iMMCQlI0cY85wY+KobxOWibgErhVWl1bkvSbBpMyN0OryNYRJ0x+uVSYKX3KEjGXO7S8IpVHjBToiD1bImNLgbPkq4rzjEoREAsnCyRVgwW0Gj3HwweOdrskVHvhEwjWUamNtrxNQa8VxYdDWA97tVi1mx+6S8FGRLJLMBfaqkm4woJAUB4dMizHJgOmzB4NAIv1HAZwyeiBSEPCQBg/sbD7gePpasYBYKpHhAHTRPI0Y0KHqkRMUOnIpwu8wI+nIZzjqCRfeRHqQiCQVQIwfNGHfG6WLCVSudU/h+jIRczpCwi3OSUTnAa1kWNhpqW1A/IdzquuN+eYX9F8zO9/dIB9bHYP6MIiCGyH5vYZjvepvuiFiobWUouDPDs2oZs7LxdUpJUjkD7kfrAxSY4QGnSg==",
+      "suite": "mlkem768x25519-hkdfsha256-chacha20poly1305"
+    },
+    "limits": {
+      "active": 2,
+      "perDay": 3,
+      "unanswered": 5
+    },
+    "line": {
+      "en": "New tickets open again on Monday."
+    },
+    "mode": "running"
+  },
   "issuedAt": "2026-12-05T10:00:00Z",
   "models": {
     "changedAt": "2026-12-05T10:00:00Z",

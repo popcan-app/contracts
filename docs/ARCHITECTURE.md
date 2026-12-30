@@ -25,7 +25,7 @@ Signing contexts, one per message type, never sharing a prefix. Every signature 
 | `popcan-ticket-send-v1`, `popcan-ticket-read-v1` | ID key | a letter to support, reading the box with the answers; same message as above |
 | `popcan-pay-v1` | ID key | the pay token's JSON |
 | `popcan-root-v1` | root key | canonical JSON of a certificate of a bundle or core key |
-| `popcan-bundle-v1` | bundle key | `kind + "\n" + canonical JSON` of a bundle, per-ID state or export |
+| `popcan-bundle-v1` | bundle key | `kind + "\n" + canonical JSON` of a bundle, per-ID state, export or box |
 | `portal-core-v1` | core transport key | core → edge and core → pay calls, same message as ingest, in `Portal-Signature` |
 
 Headers: `Popcan-Id`, `Popcan-Sent-At` (RFC 3339, whole seconds), `Popcan-Signature: ed25519=<base64url>`. Edges check

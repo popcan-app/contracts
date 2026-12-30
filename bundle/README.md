@@ -9,7 +9,7 @@ The signed documents the core publishes and edges serve: the content bundle (`GE
   context `popcan-root-v1` (`IssueCert`); `purpose` is `bundle` or `core`. Rotating the bundle key is a new
   certificate, not a product release.
 - The bundle key signs `kind + "\n" + payload` with context `popcan-bundle-v1` (`Seal`), where `kind` is `bundle`,
-  `state` or `export` (the sealed data export, package `export`), so no document can be presented as another kind.
+  `state`, `export` (the sealed data export, package `export`) or `box` (sealed answers of support), so no document can be presented as another kind.
 - `Envelope{kind, payload, signature, cert{payload, signature}}` is JSON with the byte fields in standard base64;
   `Encode` writes it canonically. `DecodeEnvelope` caps input at `MaxEnvelope` (4 MiB), refuses unknown kinds and
   duplicate keys and skips unknown fields. Fields beside `payload` are not signed: a reader never trusts one it skips.
@@ -56,6 +56,9 @@ export, and let the core add to them without a new `v`:
   | `providers[].plans[].period` | the plan is dropped, its provider stays | A price for an unknown period would be read wrongly |
   | `models.list[].can[]`, `.levels[]` | the word is left out | The rest of the model is still right |
   | `advice[].for`, `.connection`, `.level` | the line is dropped | Half of an advice would be another advice |
+  | `help.mode` | `open` | Nobody is locked out by a word he does not know; the core decides anyway |
+  | `help.key.suite` | `""`, and `public` is left out | Nothing can be sealed to it. The key is still there, so a reader can say "update to write to us" |
+  | `help.articles[].topic` | `other` | The text still helps |
   | state `unlocks[].source` | `""` | An unlock is never taken away |
   | state `support.subscription` | `""`, nothing said | Neither active nor inactive is claimed |
   | `v`, `kind`, export `suite`, certificate `purpose` | the document is refused | They say how to read or trust all of it |
@@ -75,7 +78,7 @@ level and an unknown value in every list; the tests pin what a reader of today m
 
 ## Locales
 
-The keys of `texts` (achievements, news, providers, plans, banner) and of `why` (advice) are locales: a language of two or
+The keys of `texts` (achievements, news, providers, plans, banner, articles), of `why` (advice) and of `line` (help) are locales: a language of two or
 three small letters, then optionally a script (`Hant`) and a region (`HK` or `419`), as in `en`, `pt-BR`, `es-419`, `zh-Hant`,
 `zh-Hant-HK`. Every map must hold `en`, to which a client falls back; a map holds at most `MaxLocales` (32) keys.
 
@@ -106,7 +109,7 @@ three small letters, then optionally a script (`Hant`) and a region (`HK` or `41
   which, once set in any locale, must be set in English; logo, badges, sort, promo code, referral URL, plans with
   prices in minor units and an optional per-plan `texts` map of `name` (80 characters, English required when the map
   is present)),
-  `support` (amounts in minor units per region and currency, ascending), `banner`, and optional `models` and `advice` (below).
+  `support` (amounts in minor units per region and currency, ascending), `banner`, and optional `models`, `advice` and `help` (below).
 - `GET /v2/bundle` carries a strong `ETag`, `ETag(bytes)`: the first 32 hex digits of the SHA-256 of the answer. `ETagMatches`
   reads `If-None-Match`; a match is answered 304.
 - `PathRedirect(provider, plan)` is the edge's referral redirect path `/r/{provider}/{plan}` for a provider slug and
@@ -115,7 +118,8 @@ three small letters, then optionally a script (`Hant`) and a region (`HK` or `41
   check the hash and size of what they download against the signed reference.
 - `State`: `v` 1, canonical `pop1…` `id`, `revision`, `bundle`, `issuedAt`, `unlocks` (date and source: stats,
   support, merge, retro, manual), `progress`, `rarity` (basis points, or `new` while too few IDs are active),
-  `instances`, `support` status. Every list is sorted by slug with no duplicates.
+  `instances`, `support` status, which is about payments, and `waiting`: a message of support that the server has not
+  confirmed yet lies in its box. It is left out when nothing waits. Every list is sorted by slug with no duplicates.
 - Tab icons (`ValidTabIcon`): one SVG path `d` of at most 2 KiB made only of path commands, numbers (at most 1000,
   six decimals) and separators, starting with a move and ending closed. Geometry inside the 24×24 box is the editor's
   check.
@@ -185,6 +189,32 @@ wrongly, so that needs a new `v`.
 | `why` | one line of at most 200 characters per locale, English required |
 | `task` | optional: the tokens of a usual task, for working out its cost. `input` counts all input, `cacheRead` the cached part of it |
 | `checkedOn` | the day somebody last checked the line |
+
+## Help
+
+`help` is optional; without it there is no help page. It takes at most 256 KiB as canonical JSON.
+
+| Field | Rule |
+| --- | --- |
+| `mode` | of `HelpModes()`: `open`, everybody may write; `running`, only who has something going on sees the page; `help`, everybody reads the articles, no new tickets |
+| `line` | one line of at most 200 characters per locale, English required; optional, but required for `help`, where it says why |
+| `limits` | `active` (1 to 10): open tickets of one ID; `unanswered` (1 to 10): texts in a row without an answer; `perDay` (1 to 20): new tickets in 24 hours |
+| `key` | optional: `suite` and the `public` key letters are sealed to. Without it the articles stay, but nobody can write |
+| `articles` | at most 200, in the order to show: `id` (a slug, once), `topic`, `texts` with `title` (1 to 120 characters, visible) and `body` (1 to 4,000, line breaks allowed) |
+
+A topic is one of `Topics()`: `phone`, `sign-in`, `address`, `agents`, `calls`, `apps`, `payment`, `security`, `other`. All
+texts are plain text.
+
+**Who sees it and who may write** is code, `Help.Shows` and `Help.MayOpen`, so that a server and the core decide alike. Both take
+the `Standing` of an ID: `Active` and `Today` count its own tickets, `Open` and `Unread` are about any talk, also one that
+support began, `LastClosed` is the time the last talk was closed.
+
+- `Shows`: always in `open` and `help`; in `running` with an open talk, an unread message, or a talk closed within the last
+  `ReopenFor` (7 days).
+- `MayOpen` answers with a reason when it is no: `mode`, then `active`, then `day`. In `running` only those who see the page may
+  open a ticket. `security` and `payment` pass every mode, never the numbers; a page has to lead to them also where `Shows` is false.
+- `unanswered` is not asked there: it is about one talk, and the core counts it.
+- The answer at a server is a courtesy that saves a letter. The core decides again.
 
 ## Guarantees
 

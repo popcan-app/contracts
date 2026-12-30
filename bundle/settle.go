@@ -105,6 +105,11 @@ func (b *Bundle) settle() error {
 	if err := b.settleAdvice(); err != nil {
 		return err
 	}
+	if b.Help != nil {
+		if err := b.Help.settle(); err != nil {
+			return err
+		}
+	}
 	if err := b.validate(true); err != nil {
 		return err
 	}

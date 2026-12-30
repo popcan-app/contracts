@@ -22,6 +22,7 @@ const (
 	KindBundle Kind = "bundle"
 	KindState  Kind = "state"
 	KindExport Kind = "export"
+	KindBox    Kind = "box"
 
 	PurposeBundle = "bundle"
 	PurposeCore   = "core"
@@ -134,7 +135,9 @@ func Seal(key ed25519.PrivateKey, cert Certificate, doc Document) (Envelope, err
 	return Envelope{Kind: doc.Kind(), Payload: payload, Signature: sig, Cert: cert}, nil
 }
 
-func (k Kind) known() bool { return k == KindBundle || k == KindState || k == KindExport }
+func (k Kind) known() bool {
+	return k == KindBundle || k == KindState || k == KindExport || k == KindBox
+}
 
 func signedBytes(kind Kind, payload []byte) []byte {
 	out := make([]byte, 0, len(kind)+1+len(payload))

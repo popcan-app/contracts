@@ -372,6 +372,150 @@
     }
   ],
   "channel": "stable",
+  "help": {
+    "articles": [
+      {
+        "id": "phone-does-not-start",
+        "laterField": {
+          "list": [
+            null,
+            true,
+            {
+              "deep": "x"
+            }
+          ],
+          "ratio": 0.25,
+          "value": 3
+        },
+        "texts": {
+          "de_DE": {
+            "body": "Restart it first.\nThen look at the checks.",
+            "laterField": {
+              "list": [
+                null,
+                true,
+                {
+                  "deep": "x"
+                }
+              ],
+              "ratio": 0.25,
+              "value": 5
+            },
+            "title": "The phone does not start"
+          },
+          "en": {
+            "body": "Restart it first.\nThen look at the checks.",
+            "laterField": {
+              "list": [
+                null,
+                true,
+                {
+                  "deep": "x"
+                }
+              ],
+              "ratio": 0.25,
+              "value": 5
+            },
+            "title": "The phone does not start"
+          },
+          "pt-BR": {
+            "body": "Reinicie primeiro.",
+            "title": "O telefone não inicia"
+          },
+          "zh-Hant-HK": {
+            "body": "Restart it first.\nThen look at the checks.",
+            "laterField": {
+              "list": [
+                null,
+                true,
+                {
+                  "deep": "x"
+                }
+              ],
+              "ratio": 0.25,
+              "value": 5
+            },
+            "title": "The phone does not start"
+          },
+          "zh-Hant-HK-x-later": {
+            "body": "Restart it first.\nThen look at the checks.",
+            "laterField": {
+              "list": [
+                null,
+                true,
+                {
+                  "deep": "x"
+                }
+              ],
+              "ratio": 0.25,
+              "value": 5
+            },
+            "title": "The phone does not start"
+          }
+        },
+        "topic": "phone"
+      },
+      {
+        "id": "lost-password",
+        "texts": {
+          "en": {
+            "body": "Set a new one on the server.",
+            "title": "Password lost"
+          }
+        },
+        "topic": "television"
+      }
+    ],
+    "key": {
+      "laterField": {
+        "list": [
+          null,
+          true,
+          {
+            "deep": "x"
+          }
+        ],
+        "ratio": 0.25,
+        "value": 2
+      },
+      "public": "AAEC",
+      "suite": "later-suite"
+    },
+    "laterField": {
+      "list": [
+        null,
+        true,
+        {
+          "deep": "x"
+        }
+      ],
+      "ratio": 0.25,
+      "value": 1
+    },
+    "limits": {
+      "active": 2,
+      "laterField": {
+        "list": [
+          null,
+          true,
+          {
+            "deep": "x"
+          }
+        ],
+        "ratio": 0.25,
+        "value": 2
+      },
+      "perDay": 3,
+      "unanswered": 5
+    },
+    "line": {
+      "de_DE": "New tickets open again on Monday.",
+      "en": "New tickets open again on Monday.",
+      "zh-Hant-HK": "New tickets open again on Monday.",
+      "zh-Hant-HK-x-later": "New tickets open again on Monday."
+    },
+    "mode": "office-hours"
+  },
   "issuedAt": "2026-12-05T10:00:00Z",
   "models": {
     "changedAt": "2026-12-05T10:00:00Z",

@@ -27,6 +27,7 @@ type State struct {
 	Rarity    []Rarity      `json:"rarity"`
 	Instances int           `json:"instances"`
 	Support   SupportStatus `json:"support"`
+	Waiting   bool          `json:"waiting,omitempty"`
 }
 
 type Unlock struct {

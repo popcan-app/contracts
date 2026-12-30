@@ -59,6 +59,8 @@ var textPaths = [][]any{
 	{"providers", 0, "plans", 0, "texts"},
 	{"banner", "texts"},
 	{"advice", 0, "why"},
+	{"help", "line"},
+	{"help", "articles", 0, "texts"},
 }
 
 func futureBundle(t testing.TB) []byte {
@@ -98,6 +100,11 @@ func futureBundle(t testing.TB) []byte {
 			{"models", "sources", 0},
 			{"advice", 0},
 			{"advice", 0, "task"},
+			{"help"},
+			{"help", "limits"},
+			{"help", "key"},
+			{"help", "articles", 0},
+			{"help", "articles", 0, "texts", "en"},
 		} {
 			at(m, path...)["laterField"] = news(len(path))
 		}
@@ -116,6 +123,10 @@ func futureBundle(t testing.TB) []byte {
 		at(m, "models", "list", 2)["maker"] = "newcomer"
 		at(m, "advice", 1)["for"] = "film"
 		at(m, "advice", 2)["level"] = "adaptive"
+		at(m, "help")["mode"] = "office-hours"
+		key := at(m, "help", "key")
+		key["suite"], key["public"] = "later-suite", "AAEC"
+		at(m, "help", "articles", 1)["topic"] = "television"
 		weekly := maps.Clone(plan)
 		weekly["id"], weekly["period"] = "a2-weekly", "week"
 		provider := at(m, "providers", 0)
@@ -132,6 +143,8 @@ func futureBundleRead() Bundle {
 	b.Providers[0].Plans[0].DiskKind = ""
 	b.Models.List[2].Maker = "newcomer"
 	b.Advice = b.Advice[:1]
+	b.Help.Mode, b.Help.Key = HelpOpen, &TicketKey{}
+	b.Help.Articles[1].Topic = TopicOther
 	const hongKong = "zh-Hant-HK"
 	b.Catalog[0].Texts[hongKong] = b.Catalog[0].Texts["en"]
 	b.News[0].Texts[hongKong] = b.News[0].Texts["en"]
@@ -139,6 +152,8 @@ func futureBundleRead() Bundle {
 	b.Providers[0].Plans[0].Texts[hongKong] = b.Providers[0].Plans[0].Texts["en"]
 	b.Banner.Texts[hongKong] = b.Banner.Texts["en"]
 	b.Advice[0].Why[hongKong] = b.Advice[0].Why["en"]
+	b.Help.Line[hongKong] = b.Help.Line["en"]
+	b.Help.Articles[0].Texts[hongKong] = b.Help.Articles[0].Texts["en"]
 	return b
 }
 
@@ -245,7 +260,7 @@ func TestOddLocaleCostsOnlyItself(t *testing.T) {
 }
 
 func TestLocalesReadersRefuse(t *testing.T) {
-	fields := []string{"catalog.texts", "news.texts", "providers.texts", "providers.plans.texts", "banner.texts", "advice.why"}
+	fields := []string{"catalog.texts", "news.texts", "providers.texts", "providers.plans.texts", "banner.texts", "advice.why", "help.line", "help.articles.texts"}
 	tests := []struct {
 		name   string
 		edit   func(object)
@@ -351,6 +366,8 @@ func TestWritersNeverSignAnOddLocale(t *testing.T) {
 			"providers.plans.texts": func(b *Bundle) { b.Providers[0].Plans[0].Texts[key] = PlanText{Name: "x"} },
 			"banner.texts":          func(b *Bundle) { b.Banner.Texts[key] = b.Banner.Texts["en"] },
 			"advice.why":            func(b *Bundle) { b.Advice[0].Why[key] = b.Advice[0].Why["en"] },
+			"help.line":             func(b *Bundle) { b.Help.Line[key] = b.Help.Line["en"] },
+			"help.articles.texts":   func(b *Bundle) { b.Help.Articles[0].Texts[key] = b.Help.Articles[0].Texts["en"] },
 		} {
 			b := sampleBundle()
 			edit(&b)
@@ -440,6 +457,27 @@ func TestReadersStayStrictAboutKnownFields(t *testing.T) {
 		{"tier without output", sampleBundle(), func(m object) { delete(at(m, "models", "list", 0, "prices", 0, "tiers", 0), "output") }, "models.list.prices.tiers.output"},
 		{"plan without a price", sampleBundle(), func(m object) { delete(at(m, plan...), "priceMinor") }, "providers.plans.priceMinor"},
 		{"advice without the output of its task", sampleBundle(), func(m object) { delete(at(m, "advice", 0, "task"), "output") }, "advice.task.output"},
+		{"help without a mode", sampleBundle(), func(m object) { delete(at(m, "help"), "mode") }, "help.mode"},
+		{"help mode that is no name", sampleBundle(), set("mode", "Open!", "help"), "help.mode"},
+		{"articles only, without the line that says why", sampleBundle(), func(m object) {
+			h := at(m, "help")
+			h["mode"] = HelpOnly
+			delete(h, "line")
+		}, "help.line"},
+		{"help without limits", sampleBundle(), func(m object) { delete(at(m, "help"), "limits") }, "help.limits"},
+		{"help without one limit", sampleBundle(), func(m object) { delete(at(m, "help", "limits"), "perDay") }, "help.limits.perDay"},
+		{"limit of nothing", sampleBundle(), set("active", 0, "help", "limits"), "help.limits.active"},
+		{"limit without end", sampleBundle(), set("unanswered", MaxUnanswered+1, "help", "limits"), "help.limits.unanswered"},
+		{"ticket key without a suite", sampleBundle(), func(m object) { delete(at(m, "help", "key"), "suite") }, "help.key.suite"},
+		{"ticket key cut short", sampleBundle(), set("public", "AAEC", "help", "key"), "help.key.public"},
+		{"ticket key of a later suite, empty", sampleBundle(), func(m object) {
+			k := at(m, "help", "key")
+			k["suite"], k["public"] = "later-suite", ""
+		}, "help.key.public"},
+		{"article twice", sampleBundle(), set("id", "phone-does-not-start", "help", "articles", 1), "help.articles.id"},
+		{"article without a topic", sampleBundle(), func(m object) { delete(at(m, "help", "articles", 0), "topic") }, "help.articles.topic"},
+		{"article with a bidi control", sampleBundle(), set("body", "a\u202eb", "help", "articles", 0, "texts", "en"), "help.articles.texts"},
+		{"waiting as a number", sampleState(), set("waiting", 3), "json"},
 		{"no news list", sampleBundle(), func(m object) { delete(m, "news") }, "news"},
 		{"state without unlocks", sampleState(), func(m object) { delete(m, "unlocks") }, "unlocks"},
 		{"state version 2", sampleState(), set("v", 2), "v"},
